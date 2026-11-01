@@ -1,0 +1,9 @@
+participant_id,condition,phase,bits,rt_ms,slope_ms_per_bit
+1,rewarded,baseline,1,722.0,507.0
+1,rewarded,baseline,2,1229.0,507.0
+1,rewarded,test,1,732.7,-230.3
+1,rewarded,test,2,502.3,-230.3
+1,unrewarded,baseline,1,734.6,974.1
+1,unrewarded,baseline,2,1708.7,974.1
+1,unrewarded,test,1,799.6,270.0
+1,unrewarded,test,2,1069.6,270.0

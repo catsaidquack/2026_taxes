@@ -1,0 +1,48 @@
+GROUP RESULTS
+=============
+
+1. Main: drop_rtmean (rewarded vs unrewarded)
+Does reward flatten the slope more than practice alone?
+------------------------------------------------------------
+Insufficient data (n < 2)
+
+2. Recall: test acc_all (rewarded vs unrewarded)
+Does reward improve test accuracy?
+------------------------------------------------------------
+Insufficient data (n < 2)
+
+3. Starting-point check: base slope_rtmean
+Baselines should be similar (reward not yet started)
+------------------------------------------------------------
+Insufficient data (n < 2)
+
+4a. Speed-accuracy check: test acc_cost
+Does reward affect accuracy cost at test?
+------------------------------------------------------------
+Insufficient data (n < 2)
+
+4b. Speed-accuracy check: test acc4
+Does reward affect 4-choice accuracy at test?
+------------------------------------------------------------
+Insufficient data (n < 2)
+
+5a. Robustness: drop_rtmed
+Main result using median RT
+------------------------------------------------------------
+Insufficient data (n < 2)
+
+5b. Robustness: drop_ies
+Main result using inverse efficiency score
+------------------------------------------------------------
+Insufficient data (n < 2)
+
+6a. Order check: drop_rtmean (rewarded_first only)
+Main result for participants who did rewarded condition first
+------------------------------------------------------------
+Insufficient data (n < 2)
+
+6b. Order check: drop_rtmean (unrewarded_first only)
+Main result for participants who did unrewarded condition first
+------------------------------------------------------------
+Insufficient data (n < 2)
+

@@ -1,0 +1,13 @@
+condition,block_group,set_size,n_participants,mean_acc,mean_rtmean
+rewarded,base,2,1,0.938,
+rewarded,base,4,1,0.688,
+rewarded,train,2,1,0.875,
+rewarded,train,4,1,0.750,
+rewarded,test,2,1,0.750,
+rewarded,test,4,1,0.188,
+unrewarded,base,2,1,1.000,
+unrewarded,base,4,1,0.625,
+unrewarded,train,2,1,1.000,
+unrewarded,train,4,1,0.813,
+unrewarded,test,2,1,0.938,
+unrewarded,test,4,1,1.000,

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reaction Time Study</title>
+
+  <!-- jsPsych CSS -->
+  <link rel="stylesheet" href="lib/jspsych.css">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+
+    /* Fix jsPsych container to center content properly and prevent cutoff */
+    #jspsych-target {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px 20px;
+      box-sizing: border-box;
+    }
+
+    #jspsych-content {
+      width: 100%;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    .error-screen {
+      max-width: 600px;
+      margin: 100px auto;
+      padding: 40px;
+      background-color: #fee;
+      border: 2px solid #c00;
+      border-radius: 8px;
+    }
+
+    .error-screen h1 {
+      color: #c00;
+      margin-top: 0;
+    }
+
+    .error-screen ul {
+      text-align: left;
+    }
+
+    .word-stimulus {
+      font-size: 48px;
+      font-weight: bold;
+      padding: 20px;
+    }
+
+    .fixation {
+      font-size: 48px;
+      padding: 20px;
+    }
+
+    .feedback {
+      font-size: 24px;
+      padding: 20px;
+    }
+
+    .star-icon {
+      display: inline-block;
+      margin-left: 10px;
+    }
+
+    .key-box {
+      display: inline-block;
+      font-size: 36px;
+      font-weight: bold;
+      padding: 20px 30px;
+      border: 3px solid #333;
+      border-radius: 8px;
+      background-color: #f0f0f0;
+      min-width: 60px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="jspsych-target"></div>
+
+  <!-- jsPsych core library -->
+  <script src="lib/jspsych.js"></script>
+
+  <!-- jsPsych plugins -->
+  <script src="lib/plugin-html-keyboard-response.js"></script>
+  <script src="lib/plugin-instructions.js"></script>
+  <script src="lib/plugin-survey-text.js"></script>
+  <script src="lib/plugin-fullscreen.js"></script>
+  <script src="lib/plugin-browser-check.js"></script>
+
+  <!-- Configuration and word lists -->
+  <script src="config.js"></script>
+  <script src="words.js"></script>
+
+  <!-- Experiment modules -->
+  <script src="src/randomize.js"></script>
+  <script src="src/reward.js"></script>
+  <script src="src/data.js"></script>
+  <script src="src/timeline.js"></script>
+  <script src="src/experiment.js"></script>
+
+  <script>
+    // Parse URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const debugMode = urlParams.get('debug') === '1';
+    const simulateMode = urlParams.get('simulate') === '1';
+    const mode = urlParams.get('mode'); // 'practice' or 'experiment'
+
+    // Apply mode-specific settings
+    let config = {...CONFIG};
+
+    if (mode === 'practice') {
+      console.log('PRACTICE MODE ACTIVE');
+      config.TRIALS_PER_BLOCK = 8;
+      config.TRAINING_BLOCKS = 1;
+      config.BREAK_SECONDS = 5;
+      config.STRETCH_BREAK_SECONDS = 5;
+    }
+
+    if (debugMode) {
+      console.log('DEBUG MODE ACTIVE');
+      config.TRIALS_PER_BLOCK = 8;
+      config.TRAINING_BLOCKS = 1;
+      config.BREAK_SECONDS = 5;
+      config.STRETCH_BREAK_SECONDS = 5;
+    }
+
+    // Show homepage if no mode is selected
+    if (!mode) {
+      document.getElementById('jspsych-target').innerHTML = `
+        <div style="max-width: 600px; margin: 100px auto; padding: 40px; text-align: center;">
+          <h1 style="margin-bottom: 40px;">Reaction Time Experiment</h1>
+          <p style="font-size: 18px; margin-bottom: 40px;">Please select an option:</p>
+          <div style="display: flex; flex-direction: column; gap: 20px; max-width: 400px; margin: 0 auto;">
+            <button onclick="window.location.href='?mode=practice'" style="padding: 20px; font-size: 18px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 8px;">
+              Practice Mode
+            </button>
+            <button onclick="window.location.href='?mode=test'" style="padding: 20px; font-size: 18px; cursor: pointer; background: #ffc107; color: #000; border: none; border-radius: 8px;">
+              Final Testing
+            </button>
+            <button onclick="window.location.href='?mode=experiment'" style="padding: 20px; font-size: 18px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 8px;">
+              Full Experiment
+            </button>
+          </div>
+          <p style="font-size: 14px; color: #666; margin-top: 60px;">
+            Practice mode: Rewarded condition only (with points/stars)<br>
+            Final testing: Unrewarded condition only (no points)<br>
+            Full experiment: Both conditions combined
+          </p>
+        </div>
+      `;
+    } else {
+      // Validate word lists on startup
+      const validation = validateWordLists(WORD_LISTS);
+
+      if (!validation.valid) {
+        // Show error screen instead of starting experiment
+        document.getElementById('jspsych-target').innerHTML = `
+          <div class="error-screen">
+            <h1>Word List Validation Error</h1>
+            <p>The word lists do not meet the requirements:</p>
+            <ul>
+              ${validation.errors.map(err => `<li>${err}</li>`).join('')}
+            </ul>
+            <p>Please fix the word lists in <code>words.js</code> before running the experiment.</p>
+          </div>
+        `;
+      } else {
+      // Calculate and log estimated session duration
+      function estimateSessionDuration(cfg) {
+        // Key practice (8 trials)
+        const avgFeedback = (cfg.FEEDBACK_CORRECT_MS + cfg.FEEDBACK_ERROR_MS) / 2;
+        let totalMs = cfg.KEY_PRACTICE_TRIALS * (cfg.FIXATION_MAX_MS + cfg.RESPONSE_TIMEOUT_MS + avgFeedback);
+
+        // Two conditions, each with baseline + training blocks, 2 set sizes each
+        const blocksPerCondition = (cfg.BASELINE_BLOCKS + cfg.TRAINING_BLOCKS) * 2;
+        const trialsPerCondition = blocksPerCondition * cfg.TRIALS_PER_BLOCK;
+        totalMs += 2 * trialsPerCondition * (cfg.FIXATION_MAX_MS + cfg.RESPONSE_TIMEOUT_MS + avgFeedback);
+
+        // Study phases: 2 conditions × 2 set sizes (keyboard diagram + guided practice)
+        // Keyboard diagram: 10s timed view per set
+        totalMs += 4 * cfg.STUDY_REVIEW_MIN_MS;
+        // Guided practice: 2 passes × (2 + 4) words per condition = 2 conditions × 2 sets × 2 passes × (2 or 4) words
+        totalMs += 2 * ((2 * 2 * 2) + (4 * 2 * 2)) * (cfg.FIXATION_MAX_MS + cfg.RESPONSE_TIMEOUT_MS);
+
+        // Stretch break between conditions
+        totalMs += cfg.STRETCH_BREAK_SECONDS * 1000;
+
+        // Main break
+        totalMs += cfg.BREAK_SECONDS * 1000;
+
+        // Test: 4 blocks (2 conditions × 2 set sizes)
+        totalMs += 4 * cfg.TRIALS_PER_BLOCK * (cfg.FIXATION_MAX_MS + cfg.RESPONSE_TIMEOUT_MS + avgFeedback);
+
+        // Add buffer for instructions, screens between blocks (rough estimate: 3 minutes)
+        totalMs += 3 * 60 * 1000;
+
+        return totalMs;
+      }
+
+      const estimatedMs = estimateSessionDuration(config);
+      const estimatedMinutes = Math.round(estimatedMs / 60000);
+      console.log(`Estimated session duration: ${estimatedMinutes} minutes (${Math.round(estimatedMs / 1000)} seconds)`);
+
+      // Warn before closing during session
+      let sessionActive = false;
+      window.addEventListener('beforeunload', function(e) {
+        if (sessionActive) {
+          e.preventDefault();
+          e.returnValue = '';
+          return '';
+        }
+      });
+
+      // STAGE 4: Full session flow
+      // Check if participant ID is provided in URL, otherwise show input form
+      const urlParticipantId = urlParams.get('participant');
+
+      if (urlParticipantId) {
+        // Start experiment with URL parameter
+        const participantId = parseInt(urlParticipantId);
+
+        // Store sessionData reference for on_finish callback
+        let experimentSessionData = null;
+
+        // Initialize jsPsych
+        const jsPsych = initJsPsych({
+          display_element: 'jspsych-target',
+          show_progress_bar: false,
+          on_finish: function() {
+            sessionActive = false;
+
+            // Generate CSV from trial data
+            const csv = trialsToCSV(experimentSessionData.trials);
+
+            // Create filename with participant ID and session info
+            const filename = makeFilename(experimentSessionData.participantId, 'data', experimentSessionData);
+
+            // Create download link and trigger download
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            console.log(`Data saved: ${filename}`);
+          }
+        });
+
+        const { timeline, sessionData } = buildExperiment(participantId, jsPsych, mode);
+        experimentSessionData = sessionData;
+        sessionActive = true;
+        jsPsych.run(timeline);
+      } else {
+        // Initialize jsPsych for participant ID form
+        const jsPsych = initJsPsych({
+          display_element: 'jspsych-target',
+          show_progress_bar: false
+        });
+
+        // Show participant ID input form, then restart with the ID
+        const participantTimeline = [
+          {
+            type: jsPsychSurveyText,
+            questions: [
+              {
+                prompt: 'Enter Participant ID:',
+                name: 'participant_id',
+                required: true,
+                placeholder: 'e.g., 1'
+              }
+            ],
+            button_label: 'Start Experiment',
+            on_finish: function(data) {
+              const participantId = parseInt(data.response.participant_id);
+
+              // Reload page with participant ID in URL
+              const currentUrl = new URL(window.location.href);
+              currentUrl.searchParams.set('participant', participantId);
+              window.location.href = currentUrl.toString();
+            }
+          }
+        ];
+
+        sessionActive = true;
+        jsPsych.run(participantTimeline);
+      }
+      }
+    }
+  </script>
+</body>
+</html>
