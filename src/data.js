@@ -176,7 +176,128 @@ function makeFilename(participantId, type, sessionData = null) {
   return `P${participantId}_${type}_${timestamp}.csv`;
 }
 
+/**
+ * Generates wide-format plot data from trials
+ * Returns CSV with bits on X-axis and 4 series as columns
+ * Includes slopes, drops, effect, trial counts, and notes (13 rows total)
+ */
+function generatePlotData(trials, participantId) {
+  // Helper to compute RT mean and count for a specific condition × block_type × set_size
+  function computeRTAndCount(condition, blockType, setSize) {
+    const filtered = trials.filter(t =>
+      t.condition === condition &&
+      t.block_type === blockType &&
+      t.set_size === setSize &&
+      t.correct === 1 &&
+      t.rt_valid === 1
+    );
+
+    const count = filtered.length;
+    if (count === 0) return { rt: '', n: 0 };
+
+    const sum = filtered.reduce((acc, t) => acc + t.rt, 0);
+    const mean = sum / filtered.length;
+    return { rt: mean.toFixed(1), n: count };
+  }
+
+  // Collect all data
+  const data = {
+    rew_base_2: computeRTAndCount('rewarded', 'baseline', 2),
+    rew_base_4: computeRTAndCount('rewarded', 'baseline', 4),
+    rew_test_2: computeRTAndCount('rewarded', 'test', 2),
+    rew_test_4: computeRTAndCount('rewarded', 'test', 4),
+    unrew_base_2: computeRTAndCount('unrewarded', 'baseline', 2),
+    unrew_base_4: computeRTAndCount('unrewarded', 'baseline', 4),
+    unrew_test_2: computeRTAndCount('unrewarded', 'test', 2),
+    unrew_test_4: computeRTAndCount('unrewarded', 'test', 4)
+  };
+
+  // Print diagnostic info
+  console.log('=== Trial Counts by Condition ===');
+  console.log('Rewarded Baseline: 2-choice=' + data.rew_base_2.n + ', 4-choice=' + data.rew_base_4.n);
+  console.log('Rewarded Test: 2-choice=' + data.rew_test_2.n + ', 4-choice=' + data.rew_test_4.n);
+  console.log('Unrewarded Baseline: 2-choice=' + data.unrew_base_2.n + ', 4-choice=' + data.unrew_base_4.n);
+  console.log('Unrewarded Test: 2-choice=' + data.unrew_test_2.n + ', 4-choice=' + data.unrew_test_4.n);
+
+  // Check for missing conditions
+  const hasRewarded = data.rew_base_2.n > 0 || data.rew_test_2.n > 0;
+  const hasUnrewarded = data.unrew_base_2.n > 0 || data.unrew_test_2.n > 0;
+
+  if (!hasRewarded) {
+    console.warn('WARNING: No rewarded trials found!');
+  }
+  if (!hasUnrewarded) {
+    console.warn('WARNING: No unrewarded trials found! (This is expected for Practice/Test modes)');
+  }
+
+  // Compute slopes (only if we have both data points)
+  function computeSlope(rt2, rt4) {
+    if (rt2 === '' || rt4 === '') return '';
+    return (parseFloat(rt4) - parseFloat(rt2)).toFixed(1);
+  }
+
+  const rew_base_slope = computeSlope(data.rew_base_2.rt, data.rew_base_4.rt);
+  const rew_test_slope = computeSlope(data.rew_test_2.rt, data.rew_test_4.rt);
+  const unrew_base_slope = computeSlope(data.unrew_base_2.rt, data.unrew_base_4.rt);
+  const unrew_test_slope = computeSlope(data.unrew_test_2.rt, data.unrew_test_4.rt);
+
+  // Compute drops
+  const rew_drop = (rew_base_slope !== '' && rew_test_slope !== '')
+    ? (parseFloat(rew_base_slope) - parseFloat(rew_test_slope)).toFixed(1) : '';
+  const unrew_drop = (unrew_base_slope !== '' && unrew_test_slope !== '')
+    ? (parseFloat(unrew_base_slope) - parseFloat(unrew_test_slope)).toFixed(1) : '';
+
+  // Compute effect
+  const effect = (rew_drop !== '' && unrew_drop !== '')
+    ? (parseFloat(rew_drop) - parseFloat(unrew_drop)).toFixed(1) : '';
+
+  // Check for low cells (n < 5) and build note
+  const lowCells = [];
+  const warnings = [];
+
+  if (!hasRewarded) warnings.push('No rewarded trials');
+  if (!hasUnrewarded) warnings.push('No unrewarded trials');
+
+  const cells = [
+    { name: 'Rewarded Baseline@1bit', n: data.rew_base_2.n },
+    { name: 'Rewarded Baseline@2bits', n: data.rew_base_4.n },
+    { name: 'Rewarded Test@1bit', n: data.rew_test_2.n },
+    { name: 'Rewarded Test@2bits', n: data.rew_test_4.n },
+    { name: 'Unrewarded Baseline@1bit', n: data.unrew_base_2.n },
+    { name: 'Unrewarded Baseline@2bits', n: data.unrew_base_4.n },
+    { name: 'Unrewarded Test@1bit', n: data.unrew_test_2.n },
+    { name: 'Unrewarded Test@2bits', n: data.unrew_test_4.n }
+  ];
+
+  for (const cell of cells) {
+    if (cell.n > 0 && cell.n < 5) {
+      lowCells.push(cell.name + '(n=' + cell.n + ')');
+    }
+  }
+
+  const note = warnings.concat(lowCells).join('; ') || 'OK';
+
+  // Build 13-row CSV
+  const rows = [
+    ['bits', 'Rewarded Baseline', 'Rewarded Test', 'Unrewarded Baseline', 'Unrewarded Test'],
+    [1, data.rew_base_2.rt, data.rew_test_2.rt, data.unrew_base_2.rt, data.unrew_test_2.rt],
+    [2, data.rew_base_4.rt, data.rew_test_4.rt, data.unrew_base_4.rt, data.unrew_test_4.rt],
+    ['', '', '', '', ''],
+    ['slope (ms/bit)', rew_base_slope, rew_test_slope, unrew_base_slope, unrew_test_slope],
+    ['', '', '', '', ''],
+    ['rewarded drop', rew_drop, '', '', ''],
+    ['unrewarded drop', unrew_drop, '', '', ''],
+    ['reward effect', effect, '', '', ''],
+    ['', '', '', '', ''],
+    ['trials used (2 choices)', data.rew_base_2.n, data.rew_test_2.n, data.unrew_base_2.n, data.unrew_test_2.n],
+    ['trials used (4 choices)', data.rew_base_4.n, data.rew_test_4.n, data.unrew_base_4.n, data.unrew_test_4.n],
+    ['note', note, '', '', '']
+  ];
+
+  return rows.map(row => row.join(',')).join('\n');
+}
+
 // Export for both browser (as globals) and Node (as module)
 if (typeof module !== "undefined") {
-  module.exports = { createSessionData, scoreTrial, trialsToCSV, makeFilename };
+  module.exports = { createSessionData, scoreTrial, trialsToCSV, makeFilename, generatePlotData };
 }

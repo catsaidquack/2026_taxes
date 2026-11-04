@@ -1,0 +1,13 @@
+bits,Rewarded Baseline,Rewarded Test,Unrewarded Baseline,Unrewarded Test
+1,722.0,732.7,734.6,799.6
+2,1229.0,502.3,1708.7,1069.6
+,,,,
+slope (ms/bit),507.0,-230.3,974.1,270.0
+,,,,
+rewarded drop,737.3,,,
+unrewarded drop,704.1,,,
+reward effect,33.2,,,
+,,,,
+trials used (2 choices),15,12,16,15
+trials used (4 choices),11,3,10,16
+note,Rewarded Test@2bits(n=3),,,

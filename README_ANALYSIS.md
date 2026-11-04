@@ -5,7 +5,13 @@ This guide shows you how to analyze your reaction time data and create Hick-Hyma
 ## Overview
 
 ```
-Your Data → [merge.js] → participant_summary.csv → [extract_plot_data.js] → plot_data.csv → Graph
+Your Data → [merge.js] → participant_summary.csv + all_trials.csv
+                              ↓                            ↓
+                    [extract_plot_data.js]      [hick_tables.js]
+                              ↓                            ↓
+                       plot_data.csv              hick_tables.xlsx
+                              ↓                            ↓
+                          Graph                    Excel Tables
 ```
 
 ## Quick Start (3 Steps)
@@ -20,10 +26,37 @@ node tools/merge.js Results/P1_Full_mia.csv
 
 **Output:**
 - `participant_summary.csv` - All calculations for each participant
+- `data/processed/all_trials.csv` - All trial-level data combined
 - `data/processed/results.txt` - Statistical results in plain English
 - `data/processed/results.csv` - Results in CSV format
 
-### Step 2: Extract Plot Data
+### Step 2: Generate Excel Tables (New!)
+
+```bash
+node tools/hick_tables.js data/processed
+```
+
+**Output:**
+- `data/processed/hick_tables.xlsx` - Excel file with formulas and formatting
+- `data/processed/hick_tables/` - Individual CSV files for each participant
+
+**Features:**
+- One sheet per participant with Hick slope data
+- **Group sheet** - Averages across all RT-usable participants
+- **Summary sheet** - All participants with live formulas and t-test
+- Automatic highlighting of cells with n < 5
+- Ready to import into Google Sheets
+
+**To import into Google Sheets:**
+1. Go to Google Sheets
+2. File → Import → Upload
+3. Select `hick_tables.xlsx`
+4. Choose "Replace spreadsheet"
+5. On the Group sheet, select A1:E3
+6. Insert → Chart → Line chart
+7. Done!
+
+### Step 3: Extract Plot Data (Alternative Method)
 
 ```bash
 node tools/extract_plot_data.js participant_summary.csv
@@ -32,24 +65,12 @@ node tools/extract_plot_data.js participant_summary.csv
 **Output:**
 - `plot_data.csv` - Ready to import into Google Sheets
 
-### Step 3: Make Your Graph
+1. Import `plot_data.csv` into Google Sheets
+2. Select the data table
+3. Insert → Chart → Line chart
+4. Format the series as needed
 
-1. Open Google Sheets
-2. Create this table:
-
-   | bits | Rewarded Baseline | Rewarded Test | Unrewarded Baseline | Unrewarded Test |
-   |------|-------------------|---------------|---------------------|-----------------|
-   | 1    | 722.0            | 732.7         | 734.6               | 799.6           |
-   | 2    | 1229.0           | 502.3         | 1708.7              | 1069.6          |
-
-3. Select the table → **Insert > Chart** → Line chart
-4. Format:
-   - Blue solid = Rewarded Baseline
-   - Blue dashed = Rewarded Test
-   - Red solid = Unrewarded Baseline
-   - Red dashed = Unrewarded Test
-
-Done! You have a Hick slope graph.
+**Tip:** Using `hick_tables.xlsx` (Step 2) is easier because it includes formatting and formulas!
 
 ## For Multiple Participants
 
@@ -112,12 +133,20 @@ Effect of reward = 737.3 - 704.1 = 33.2 ms/bit
 ├── participant_summary.csv          ← Main results (one row per participant)
 ├── plot_data.csv                    ← Ready for graphing
 ├── data/processed/
+│   ├── all_trials.csv               ← All trial-level data combined
 │   ├── results.txt                  ← Statistical results (plain English)
 │   ├── results.csv                  ← Statistical results (CSV)
 │   ├── speed_accuracy_table.csv     ← Accuracy and RT by condition
-│   └── graph_data.csv               ← Group averages for Hick plot
+│   ├── graph_data.csv               ← Group averages for Hick plot
+│   ├── hick_tables.xlsx             ← Excel file with formulas (NEW!)
+│   └── hick_tables/                 ← Individual CSV files per participant
+│       ├── P001.csv
+│       ├── P002.csv
+│       ├── Group.csv
+│       └── Summary.csv
 └── tools/
     ├── merge.js                     ← Main analysis script
+    ├── hick_tables.js               ← Generate Excel tables (NEW!)
     └── extract_plot_data.js         ← Extract data for plotting
 ```
 

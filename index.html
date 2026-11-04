@@ -139,15 +139,21 @@
       document.getElementById('jspsych-target').innerHTML = `
         <div style="max-width: 600px; margin: 100px auto; padding: 40px; text-align: center;">
           <h1 style="margin-bottom: 40px;">Reaction Time Experiment</h1>
-          <p style="font-size: 18px; margin-bottom: 40px;">Please select an option:</p>
+
+          <div style="margin-bottom: 40px;">
+            <label for="participant-id-input" style="display: block; font-size: 18px; margin-bottom: 10px;">Enter Participant ID:</label>
+            <input type="number" id="participant-id-input" placeholder="e.g., 1" min="1" style="padding: 10px; font-size: 18px; width: 200px; text-align: center; border: 2px solid #ccc; border-radius: 4px;">
+          </div>
+
+          <p style="font-size: 18px; margin-bottom: 20px;">Select mode:</p>
           <div style="display: flex; flex-direction: column; gap: 20px; max-width: 400px; margin: 0 auto;">
-            <button onclick="window.location.href='?mode=practice'" style="padding: 20px; font-size: 18px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 8px;">
+            <button onclick="startExperiment('practice')" style="padding: 20px; font-size: 18px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 8px;">
               Practice Mode
             </button>
-            <button onclick="window.location.href='?mode=test'" style="padding: 20px; font-size: 18px; cursor: pointer; background: #ffc107; color: #000; border: none; border-radius: 8px;">
+            <button onclick="startExperiment('test')" style="padding: 20px; font-size: 18px; cursor: pointer; background: #ffc107; color: #000; border: none; border-radius: 8px;">
               Final Testing
             </button>
-            <button onclick="window.location.href='?mode=experiment'" style="padding: 20px; font-size: 18px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 8px;">
+            <button onclick="startExperiment('experiment')" style="padding: 20px; font-size: 18px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 8px;">
               Full Experiment
             </button>
           </div>
@@ -158,6 +164,20 @@
           </p>
         </div>
       `;
+
+      // Add function to start experiment
+      window.startExperiment = function(selectedMode) {
+        const input = document.getElementById('participant-id-input');
+        const participantId = parseInt(input.value);
+
+        if (!participantId || participantId < 1) {
+          alert('Please enter a valid participant ID (positive number)');
+          input.focus();
+          return;
+        }
+
+        window.location.href = '?mode=' + selectedMode + '&participant=' + participantId;
+      };
     } else {
       // Validate word lists on startup
       const validation = validateWordLists(WORD_LISTS);
@@ -229,6 +249,18 @@
         // Start experiment with URL parameter
         const participantId = parseInt(urlParticipantId);
 
+        // Validate participant ID
+        if (isNaN(participantId) || participantId < 1) {
+          document.getElementById('jspsych-target').innerHTML = `
+            <div style="max-width: 600px; margin: 100px auto; padding: 40px; text-align: center;">
+              <h1 style="color: #c00;">Invalid Participant ID</h1>
+              <p>The participant ID must be a positive number.</p>
+              <button onclick="window.location.href='${window.location.pathname}?mode=${mode}'" style="padding: 15px 30px; font-size: 18px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 8px; margin-top: 20px;">
+                Try Again
+              </button>
+            </div>
+          `;
+        } else {
         // Store sessionData reference for on_finish callback
         let experimentSessionData = null;
 
@@ -239,26 +271,41 @@
           on_finish: function() {
             sessionActive = false;
 
-            // Generate CSV from trial data
-            const csv = trialsToCSV(experimentSessionData.trials);
+            // Generate trial-level CSV
+            const trialCsv = trialsToCSV(experimentSessionData.trials);
+            const trialFilename = makeFilename(experimentSessionData.participantId, 'data', experimentSessionData);
 
-            // Create filename with participant ID and session info
-            const filename = makeFilename(experimentSessionData.participantId, 'data', experimentSessionData);
+            // Download trial-level data
+            const trialBlob = new Blob([trialCsv], { type: 'text/csv;charset=utf-8;' });
+            const trialLink = document.createElement('a');
+            const trialUrl = URL.createObjectURL(trialBlob);
+            trialLink.setAttribute('href', trialUrl);
+            trialLink.setAttribute('download', trialFilename);
+            trialLink.style.visibility = 'hidden';
+            document.body.appendChild(trialLink);
+            trialLink.click();
+            document.body.removeChild(trialLink);
 
-            // Create download link and trigger download
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            const url = URL.createObjectURL(blob);
+            console.log(`Data saved: ${trialFilename}`);
 
-            link.setAttribute('href', url);
-            link.setAttribute('download', filename);
-            link.style.visibility = 'hidden';
+            // Generate wide-format plot data
+            const plotCsv = generatePlotData(experimentSessionData.trials, experimentSessionData.participantId);
+            const plotFilename = makeFilename(experimentSessionData.participantId, 'plot', experimentSessionData);
 
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            // Download plot data (with slight delay to avoid browser blocking)
+            setTimeout(() => {
+              const plotBlob = new Blob([plotCsv], { type: 'text/csv;charset=utf-8;' });
+              const plotLink = document.createElement('a');
+              const plotUrl = URL.createObjectURL(plotBlob);
+              plotLink.setAttribute('href', plotUrl);
+              plotLink.setAttribute('download', plotFilename);
+              plotLink.style.visibility = 'hidden';
+              document.body.appendChild(plotLink);
+              plotLink.click();
+              document.body.removeChild(plotLink);
 
-            console.log(`Data saved: ${filename}`);
+              console.log(`Plot data saved: ${plotFilename}`);
+            }, 500);
           }
         });
 
@@ -266,39 +313,18 @@
         experimentSessionData = sessionData;
         sessionActive = true;
         jsPsych.run(timeline);
+        }
       } else {
-        // Initialize jsPsych for participant ID form
-        const jsPsych = initJsPsych({
-          display_element: 'jspsych-target',
-          show_progress_bar: false
-        });
-
-        // Show participant ID input form, then restart with the ID
-        const participantTimeline = [
-          {
-            type: jsPsychSurveyText,
-            questions: [
-              {
-                prompt: 'Enter Participant ID:',
-                name: 'participant_id',
-                required: true,
-                placeholder: 'e.g., 1'
-              }
-            ],
-            button_label: 'Start Experiment',
-            on_finish: function(data) {
-              const participantId = parseInt(data.response.participant_id);
-
-              // Reload page with participant ID in URL
-              const currentUrl = new URL(window.location.href);
-              currentUrl.searchParams.set('participant', participantId);
-              window.location.href = currentUrl.toString();
-            }
-          }
-        ];
-
-        sessionActive = true;
-        jsPsych.run(participantTimeline);
+        // No participant ID provided - redirect to homepage
+        document.getElementById('jspsych-target').innerHTML = `
+          <div style="max-width: 600px; margin: 100px auto; padding: 40px; text-align: center;">
+            <h1 style="color: #c00;">Missing Participant ID</h1>
+            <p>Please start from the homepage to enter participant ID.</p>
+            <button onclick="window.location.href='${window.location.pathname}'" style="padding: 15px 30px; font-size: 18px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 8px; margin-top: 20px;">
+              Go to Homepage
+            </button>
+          </div>
+        `;
       }
       }
     }

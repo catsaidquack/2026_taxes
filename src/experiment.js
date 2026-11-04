@@ -69,20 +69,8 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
     fullscreen_mode: true
   });
 
-  // 3. Participant number entry
-  timeline.push({
-    type: jsPsychSurveyText,
-    questions: [
-      {
-        prompt: 'Enter participant number:',
-        name: 'participant_check',
-        required: true
-      }
-    ],
-    data: { trial_part: 'participant_entry' }
-  });
-
-  // 4. Confirmation screen (for experimenter)
+  // 3. Confirmation screen (for experimenter)
+  // Note: Participant ID is now collected on the homepage before starting
   timeline.push({
     type: jsPsychHtmlKeyboardResponse,
     stimulus: `

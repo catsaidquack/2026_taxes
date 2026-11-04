@@ -1054,6 +1054,50 @@ if (require.main === module) {
 
   writeGraphData(participants, 'data/processed/graph_data.csv');
   console.log('Wrote data/processed/graph_data.csv');
+
+  // Write all_trials.csv
+  writeAllTrials(files, 'data/processed/all_trials.csv');
+  console.log('Wrote data/processed/all_trials.csv');
+
+  console.log('\n💡 Next step: Run hick_tables.js to generate Excel tables:');
+  console.log('   node tools/hick_tables.js data/processed');
+}
+
+/**
+ * Write all_trials.csv combining all trial-level data
+ */
+function writeAllTrials(files, outputPath) {
+  let allTrials = [];
+
+  for (const file of files) {
+    const trials = parseCSV(file);
+    allTrials = allTrials.concat(trials);
+  }
+
+  if (allTrials.length === 0) {
+    console.warn('Warning: No trials to write');
+    return;
+  }
+
+  // Get headers from first trial
+  const headers = Object.keys(allTrials[0]);
+
+  // Build CSV
+  let csv = headers.join(',') + '\n';
+
+  for (const trial of allTrials) {
+    const row = headers.map(h => {
+      const val = trial[h];
+      // Quote strings that might contain commas
+      if (typeof val === 'string' && (val.includes(',') || val.includes('"'))) {
+        return `"${val.replace(/"/g, '""')}"`;
+      }
+      return val;
+    });
+    csv += row.join(',') + '\n';
+  }
+
+  fs.writeFileSync(outputPath, csv, 'utf-8');
 }
 
 // Export for testing
