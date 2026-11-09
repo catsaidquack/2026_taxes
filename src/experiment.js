@@ -6,28 +6,30 @@
  * @param {number} participantId - Participant ID (1-indexed)
  * @param {object} jspsych - jsPsych instance
  * @param {string} mode - 'practice', 'test', or 'experiment' (default: 'experiment')
+ * @param {string} rewardOverride - 'rewarded' or 'unrewarded' to force condition (optional)
  */
-function buildExperiment(participantId, jspsych, mode = 'experiment') {
+function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOverride = null) {
   const timeline = [];
-  console.log(`Building experiment in mode: ${mode}`);
+  console.log(`Building experiment in mode: ${mode}${rewardOverride ? ', reward override: ' + rewardOverride : ''}`);
 
   // Get version and create session data
   const versionInfo = getVersion(participantId);
-  const sessionData = createSessionData(participantId, versionInfo);
+  const sessionData = createSessionData(participantId, versionInfo, mode, rewardOverride);
 
   console.log('Session configuration:', {
     participantId,
     version: versionInfo.version,
     lists: { R: versionInfo.R, U: versionInfo.U },
+    testLists: { R_test: versionInfo.R_test, U_test: versionInfo.U_test },
     order: versionInfo.order
   });
 
-  // Create key mappings for all lists (fixed for whole session)
+  // Create key mappings for all lists using FIXED assignments (not random)
   const keyMappings = {};
-  for (const listName of ['L1', 'L2']) {
+  for (const listName of ['L1', 'L2', 'L3', 'L4']) {
     keyMappings[listName] = {
-      two: makeKeyMapping(WORD_LISTS[listName].two, config.KEYS_2),
-      four: makeKeyMapping(WORD_LISTS[listName].four, config.KEYS_4)
+      two: makeFixedKeyMapping(WORD_LISTS[listName].two),
+      four: makeFixedKeyMapping(WORD_LISTS[listName].four)
     };
   }
 
@@ -78,11 +80,6 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
         <h2>Confirmation</h2>
         <p style="font-size: 20px;"><strong>Participant:</strong> ${participantId}</p>
         <p style="font-size: 20px;"><strong>Version:</strong> ${versionInfo.version}</p>
-        <p style="font-size: 16px; margin-top: 30px;">
-          Rewarded: ${versionInfo.R}<br>
-          Unrewarded: ${versionInfo.U}<br>
-          Order: ${versionInfo.order}
-        </p>
         <p style="margin-top: 40px; font-style: italic;">Experimenter: Check these values, then press the space bar to continue.</p>
       </div>
     `,
@@ -138,17 +135,18 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
       data: { trial_part: 'practice_fixation' }
     });
 
-    // Show key
+    // Show key - allow immediate responses
     timeline.push({
       type: jsPsychHtmlKeyboardResponse,
       stimulus: `<div class="word-stimulus">${targetKey.toUpperCase()}</div>`,
       choices: config.KEYS_4,
       trial_duration: config.RESPONSE_TIMEOUT_MS,
       response_ends_trial: true,
+      stimulus_duration: null, // Keep stimulus visible until response
       data: { trial_part: 'practice_word', target_key: targetKey },
       on_finish: function(data) {
         // Store whether response was correct for next trial
-        // In on_finish, jsPsych instance is passed as parameter to buildExperiment, use closure
+        // Note: data.response will be null if timed out, otherwise it's the key pressed
         const correctResponse = data.response && jspsych.pluginAPI.compareKeys(data.response, targetKey);
         data.was_correct = correctResponse ? 1 : 0;
       }
@@ -194,8 +192,8 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
     // Guided practice for 4-word set
     timeline.push(...makeGuidedPractice(list.four, mapping.four, config.KEYS_4));
 
-    // Baseline blocks (one 2-choice, one 4-choice, random order)
-    const baselineSizes = shuffle([2, 4]);
+    // Baseline blocks (one 2-choice, one 4-choice, always in order 2 then 4)
+    const baselineSizes = [2, 4];
 
     for (const setSize of baselineSizes) {
       const words = setSize === 2 ? list.two : list.four;
@@ -211,7 +209,8 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
         conditionPosition: conditionPosition,
         blockType: "baseline",
         blockNumber: 1,
-        bar: null
+        bar: null,
+        rewardOverride: rewardOverride
       };
 
       const block = makeBlock(words, keyMapping, keys, blockContext, sessionData, jspsych);
@@ -251,8 +250,36 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
     }
 
     // Training blocks
+    // Add detailed point explanation before first training block (rewarded only)
+    // Show explanation if: condition is rewarded AND not globally suppressed by rewardOverride
+    const showPointsIntro = (condition === 'rewarded') && (rewardOverride !== 'unrewarded');
+    if (showPointsIntro) {
+      timeline.push({
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `
+          <div style="text-align: center; max-width: 700px; margin: 0 auto;">
+            <h2>Time to Earn Points!</h2>
+            <p style="font-size: 20px; margin-bottom: 25px;">Now you can start earning points for fast, correct answers.</p>
+
+            <div style="background-color: #f8f9fa; padding: 25px; border-radius: 8px; margin: 20px auto; max-width: 550px;">
+              <p style="font-size: 18px; font-weight: bold; margin-bottom: 15px;">How to earn points:</p>
+              <ul style="text-align: left; font-size: 18px; line-height: 1.8; margin-bottom: 0;">
+                <li style="margin-bottom: 12px;">Each <strong>fast and correct</strong> answer earns a gold star ⭐ <strong>(+1 point)</strong></li>
+                <li>Beat your speed goal on average for a <strong>bonus (+3 points)</strong></li>
+              </ul>
+            </div>
+
+            <p style="font-size: 18px; margin-top: 25px;">Try to be both fast and accurate to maximize your points!</p>
+            <p style="margin-top: 40px;">Press the space bar to continue.</p>
+          </div>
+        `,
+        choices: [' '],
+        data: { trial_part: 'training_points_intro' }
+      });
+    }
+
     for (let blockNum = 1; blockNum <= config.TRAINING_BLOCKS; blockNum++) {
-      const trainingSizes = shuffle([2, 4]);
+      const trainingSizes = [2, 4]; // Always 2 then 4
 
       for (const setSize of trainingSizes) {
         const words = setSize === 2 ? list.two : list.four;
@@ -272,10 +299,27 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
             sessionData.bars[historyKey] = bar;
 
             const barSeconds = (bar / 1000).toFixed(2);
+
+            // Add point system explanation for rewarded condition
+            // Show explanation if: condition is rewarded AND not globally suppressed by rewardOverride
+            let pointsExplanation = '';
+            if ((condition === 'rewarded') && (rewardOverride !== 'unrewarded')) {
+              pointsExplanation = `
+                <div style="margin-top: 30px; padding: 20px; background-color: #f8f9fa; border-radius: 8px; max-width: 500px; margin-left: auto; margin-right: auto;">
+                  <p style="font-size: 18px; font-weight: bold; margin-bottom: 10px;">How to earn points:</p>
+                  <ul style="text-align: left; font-size: 16px; line-height: 1.6;">
+                    <li>Each <strong>fast and correct</strong> answer earns ⭐ +1 point</li>
+                    <li>Beat this goal on average for a <strong>bonus of +3 points</strong></li>
+                  </ul>
+                </div>
+              `;
+            }
+
             return `
               <div style="text-align: center;">
                 <h2>Speed Goal</h2>
                 <p style="font-size: 20px;">Beat your last average of <strong>${barSeconds}</strong> seconds.</p>
+                ${pointsExplanation}
                 <p style="margin-top: 40px;">Press the space bar to continue.</p>
               </div>
             `;
@@ -294,7 +338,8 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
           conditionPosition: conditionPosition,
           blockType: "training",
           blockNumber: blockNum + 1,  // +1 because baseline is block 1
-          bar: null  // Will be set in trials via closure
+          bar: null,  // Will be set in trials via closure
+          rewardOverride: rewardOverride
         };
 
         // Store current historyKey in closure for trial access
@@ -356,7 +401,7 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
                 </p>
             `;
 
-            if (condition === "rewarded") {
+            if (condition === "rewarded" && rewardOverride !== "unrewarded") {
               const starsEarned = blockTrials.filter(t => t.fast === 1).length;
               const bonus = beatGoal ? config.BLOCK_BONUS_POINTS : 0;
               const totalPoints = sessionData.totalPoints;
@@ -384,38 +429,32 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
 
   // 7. Learning sections based on mode
   if (mode === 'practice') {
-    // Practice mode: only rewarded condition
-    addLearningSection(versionInfo.R, "rewarded", 1);
+    // Practice mode: use rewardOverride if provided, otherwise default to rewarded
+    const condition = rewardOverride || "rewarded";
+    addLearningSection(versionInfo.R, condition, 1);
   } else if (mode === 'test') {
-    // Test mode: only unrewarded condition
-    addLearningSection(versionInfo.U, "unrewarded", 1);
+    // Test mode: use rewardOverride if provided, otherwise default to unrewarded
+    const condition = rewardOverride || "unrewarded";
+    addLearningSection(versionInfo.U, condition, 1);
   } else {
     // Full experiment: both conditions
+    // IMPORTANT: Always use "rewarded" and "unrewarded" labels for data recording
+    // The rewardOverride only affects whether stars/points are SHOWN, not the condition label
     const firstCondition = versionInfo.order === "rewarded_first" ? "rewarded" : "unrewarded";
     const firstList = versionInfo.order === "rewarded_first" ? versionInfo.R : versionInfo.U;
     addLearningSection(firstList, firstCondition, 1);
 
-    // 7.5. Stretch break between conditions (30 seconds)
+    // 7.5. Stretch break between conditions (no countdown, just space to continue)
     timeline.push({
       type: jsPsychHtmlKeyboardResponse,
       stimulus: `
         <div style="text-align: center;">
           <h2>Stretch Break</h2>
-          <p style="font-size: 20px;">Please take a moment to stretch. The experiment will continue in:</p>
-          <p id="stretch-countdown" style="font-size: 48px; font-weight: bold; margin-top: 40px;">${config.STRETCH_BREAK_SECONDS}</p>
+          <p style="font-size: 20px;">Please take a moment to stretch.</p>
+          <p style="margin-top: 40px; font-size: 18px;">Press the space bar when ready to continue.</p>
         </div>
       `,
-      choices: "NO_KEYS",
-      trial_duration: config.STRETCH_BREAK_SECONDS * 1000,
-      on_load: function() {
-        let timeLeft = config.STRETCH_BREAK_SECONDS;
-        const countdown = setInterval(() => {
-          timeLeft--;
-          const elem = document.getElementById('stretch-countdown');
-          if (elem) elem.textContent = timeLeft;
-          if (timeLeft <= 0) clearInterval(countdown);
-        }, 1000);
-      },
+      choices: [' '],
       data: { trial_part: 'stretch_break' }
     });
 
@@ -425,91 +464,90 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
     addLearningSection(secondList, secondCondition, 2);
   }
 
-  // 9. Break with countdown
+  // 9. Break (no countdown, just space to continue)
   timeline.push({
     type: jsPsychHtmlKeyboardResponse,
     stimulus: `
       <div style="text-align: center;">
         <h2>Break</h2>
-        <p style="font-size: 20px;">Great work! Please wait for the countdown...</p>
-        <p id="countdown" style="font-size: 48px; font-weight: bold; margin-top: 40px;">${config.BREAK_SECONDS}</p>
-      </div>
-    `,
-    choices: "NO_KEYS",
-    trial_duration: config.BREAK_SECONDS * 1000,
-    on_load: function() {
-      let timeLeft = config.BREAK_SECONDS;
-      const countdown = setInterval(() => {
-        timeLeft--;
-        const elem = document.getElementById('countdown');
-        if (elem) elem.textContent = timeLeft;
-        if (timeLeft <= 0) clearInterval(countdown);
-      }, 1000);
-    },
-    data: { trial_part: 'break_countdown' }
-  });
-
-  timeline.push({
-    type: jsPsychHtmlKeyboardResponse,
-    stimulus: `
-      <div style="text-align: center;">
-        <h2>Ready to Continue</h2>
-        <p style="font-size: 20px;">Press the space bar when the experimenter says to continue.</p>
+        <p style="font-size: 20px;">Great work! Take a break.</p>
+        <p style="margin-top: 40px; font-size: 18px;">Press the space bar when ready to continue.</p>
       </div>
     `,
     choices: [' '],
-    data: { trial_part: 'break_continue' }
+    data: { trial_part: 'break' }
   });
 
   // 9.5. Test phase instructions
   timeline.push({
     type: jsPsychHtmlKeyboardResponse,
-    stimulus: `
-      <div style="text-align: center; max-width: 600px; margin: 0 auto;">
-        <h2>Final Test</h2>
-        <p style="font-size: 20px;">Now you'll be tested on all the words you've learned.</p>
-        <p style="font-size: 18px; margin-top: 20px;">Do your best to respond as quickly and accurately as possible.</p>
-        <p style="margin-top: 40px;">Press the space bar to begin.</p>
-      </div>
-    `,
+    stimulus: function() {
+      // Check if participant actually SAW rewards during training
+      // Only show "no rewards" message if they experienced rewards AND rewards aren't globally suppressed
+      const sawRewards = (mode === 'practice' || mode === 'experiment' || rewardOverride === 'rewarded')
+                         && rewardOverride !== 'unrewarded';
+
+      let rewardMessage = '';
+      if (sawRewards) {
+        rewardMessage = '<p style="font-size: 18px; margin-top: 20px; color: #d9534f;"><strong>Note:</strong> During this final test, there will be no stars or points. Just try your hardest!</p>';
+      }
+
+      return `
+        <div style="text-align: center; max-width: 600px; margin: 0 auto;">
+          <h2>Final Test</h2>
+          <p style="font-size: 20px;">Now you'll be tested on all the words you've learned.</p>
+          ${rewardMessage}
+          <p style="font-size: 18px; margin-top: 20px;">Do your best to respond as quickly and accurately as possible.</p>
+          <p style="margin-top: 40px;">Press the space bar to begin.</p>
+        </div>
+      `;
+    },
     choices: [' '],
     data: { trial_part: 'test_intro' }
   });
 
   // 10. Test phase - adapt based on mode
+  // Use NEW word lists (L3/L4) that were not used during training
+  // Word-key solutions will be displayed before each test block
   let testOrder;
   if (mode === 'practice') {
-    // Practice: only test rewarded list
-    testOrder = [{ list: versionInfo.R, setSize: shuffle([2, 4]) }];
+    // Practice: only test rewarded condition with new list
+    testOrder = [{ list: versionInfo.R_test, condition: "rewarded", setSize: shuffle([2, 4]) }];
   } else if (mode === 'test') {
-    // Test: only test unrewarded list
-    testOrder = [{ list: versionInfo.U, setSize: shuffle([2, 4]) }];
+    // Test: only test unrewarded condition with new list
+    testOrder = [{ list: versionInfo.U_test, condition: "unrewarded", setSize: shuffle([2, 4]) }];
   } else {
-    // Full experiment: test both lists
-    const firstList = versionInfo.order === "rewarded_first" ? versionInfo.R : versionInfo.U;
-    const secondList = versionInfo.order === "rewarded_first" ? versionInfo.U : versionInfo.R;
+    // Full experiment: test both conditions with new lists
+    const firstCondition = versionInfo.order === "rewarded_first" ? "rewarded" : "unrewarded";
+    const firstTestList = versionInfo.order === "rewarded_first" ? versionInfo.R_test : versionInfo.U_test;
+    const secondCondition = versionInfo.order === "rewarded_first" ? "unrewarded" : "rewarded";
+    const secondTestList = versionInfo.order === "rewarded_first" ? versionInfo.U_test : versionInfo.R_test;
     testOrder = [
-      { list: firstList, setSize: shuffle([2, 4]) },
-      { list: secondList, setSize: shuffle([2, 4]) }
+      { list: firstTestList, condition: firstCondition, setSize: shuffle([2, 4]) },
+      { list: secondTestList, condition: secondCondition, setSize: shuffle([2, 4]) }
     ];
   }
 
-  for (const { list, setSize: sizes } of testOrder) {
+  for (const { list, condition, setSize: sizes } of testOrder) {
     for (const setSize of sizes) {
       const words = setSize === 2 ? WORD_LISTS[list].two : WORD_LISTS[list].four;
       const keys = setSize === 2 ? config.KEYS_2 : config.KEYS_4;
       const keyMapping = setSize === 2 ? keyMappings[list].two : keyMappings[list].four;
+
+      // Show word-key study screen before test block
+      timeline.push(...makeStudyPhase(words, keyMapping, keys));
 
       currentRound++;
       timeline.push(makeGetReadyScreen(keys, setSize, currentRound, TOTAL_ROUNDS));
 
       const blockContext = {
         phase: "test",
-        condition: list === versionInfo.R ? "rewarded" : "unrewarded",
-        conditionPosition: mode === 'experiment' ? (list === (versionInfo.order === "rewarded_first" ? versionInfo.R : versionInfo.U) ? 1 : 2) : 1,
+        condition: condition,
+        conditionPosition: mode === 'experiment' ? (condition === (versionInfo.order === "rewarded_first" ? "rewarded" : "unrewarded") ? 1 : 2) : 1,
         blockType: "test",
         blockNumber: 1,
-        bar: null
+        bar: null,
+        rewardOverride: rewardOverride
       };
 
       const block = makeBlock(words, keyMapping, keys, blockContext, sessionData, jspsych);
@@ -537,15 +575,25 @@ function buildExperiment(participantId, jspsych, mode = 'experiment') {
   // 11. End screen
   timeline.push({
     type: jsPsychHtmlKeyboardResponse,
-    stimulus: `
-      <div style="text-align: center;">
-        <h1>All Done!</h1>
-        <p style="font-size: 24px;">Thank you for participating!</p>
-        <p style="font-size: 20px; margin-top: 30px;">Total points earned: <strong>${sessionData.totalPoints}</strong></p>
-        <p style="font-size: 18px; margin-top: 40px; font-style: italic;">Please get the experimenter.</p>
-        <p style="margin-top: 60px; color: #666;">Press any key to finish.</p>
-      </div>
-    `,
+    stimulus: function() {
+      // Check if any rewarded blocks were run AND not suppressed by rewardOverride
+      const hasRewardedBlocks = (mode === 'practice' || mode === 'experiment') && rewardOverride !== 'unrewarded';
+
+      let pointsMessage = '';
+      if (hasRewardedBlocks) {
+        pointsMessage = `<p style="font-size: 20px; margin-top: 30px;">Total points earned: <strong>${sessionData.totalPoints}</strong></p>`;
+      }
+
+      return `
+        <div style="text-align: center;">
+          <h1>All Done!</h1>
+          <p style="font-size: 24px;">Thank you for participating!</p>
+          ${pointsMessage}
+          <p style="font-size: 18px; margin-top: 40px; font-style: italic;">Please get the experimenter.</p>
+          <p style="margin-top: 60px; color: #666;">Press any key to finish.</p>
+        </div>
+      `;
+    },
     choices: "ALL_KEYS",
     data: { trial_part: 'end' }
   });

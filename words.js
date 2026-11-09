@@ -10,7 +10,50 @@ const WORD_LISTS = {
   L2: {
     two: ["fish", "rock"],
     four: ["wave", "snow", "fire", "leaf"]
+  },
+  L3: {
+    two: ["door", "coat"],
+    four: ["wind", "sand", "bird", "gold"]
+  },
+  L4: {
+    two: ["mood", "road"],
+    four: ["ring", "coin", "town", "lake"]
   }
+};
+
+// Fixed key mappings - same every time, not randomized
+const FIXED_KEY_MAPPINGS = {
+  // L1 mappings
+  "lamp": "j",
+  "book": "f",
+  "tree": "k",
+  "moon": "j",
+  "star": "d",
+  "rain": "f",
+
+  // L2 mappings (user-specified)
+  "fish": "j",
+  "rock": "f",
+  "wave": "j",
+  "snow": "f",
+  "fire": "k",
+  "leaf": "d",
+
+  // L3 mappings
+  "door": "f",
+  "coat": "j",
+  "wind": "k",
+  "sand": "f",
+  "bird": "j",
+  "gold": "d",
+
+  // L4 mappings
+  "mood": "f",
+  "road": "j",
+  "ring": "k",
+  "coin": "d",
+  "town": "j",
+  "lake": "f"
 };
 
 // Validation function: checks that word lists meet requirements
@@ -53,15 +96,15 @@ function validateWordLists(lists) {
     }
   }
 
-  // Check total word count (should be 12: 2 lists × (2 + 4) words)
-  if (allWords.length !== 12) {
-    errors.push(`Total word count is ${allWords.length}, expected 12`);
+  // Check total word count (should be 24: 4 lists × (2 + 4) words)
+  if (allWords.length !== 24) {
+    errors.push(`Total word count is ${allWords.length}, expected 24`);
   }
 
   // Check for duplicate words across all lists
   const uniqueWords = new Set(allWords);
   if (uniqueWords.size !== allWords.length) {
-    errors.push(`Duplicate words found - all 12 words must be unique`);
+    errors.push(`Duplicate words found - all 24 words must be unique`);
   }
 
   return {
@@ -70,7 +113,23 @@ function validateWordLists(lists) {
   };
 }
 
+/**
+ * Creates key mapping for a word list using fixed assignments
+ * @param {Array<string>} words - Words to create mapping for
+ * @returns {Object} Mapping from word to key
+ */
+function makeFixedKeyMapping(words) {
+  const mapping = {};
+  for (const word of words) {
+    if (!FIXED_KEY_MAPPINGS[word]) {
+      throw new Error(`No fixed key mapping found for word: "${word}"`);
+    }
+    mapping[word] = FIXED_KEY_MAPPINGS[word];
+  }
+  return mapping;
+}
+
 // Export for both browser and Node
 if (typeof module !== "undefined") {
-  module.exports = { WORD_LISTS, validateWordLists };
+  module.exports = { WORD_LISTS, FIXED_KEY_MAPPINGS, validateWordLists, makeFixedKeyMapping };
 }

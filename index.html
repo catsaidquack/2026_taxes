@@ -113,7 +113,8 @@
     const urlParams = new URLSearchParams(window.location.search);
     const debugMode = urlParams.get('debug') === '1';
     const simulateMode = urlParams.get('simulate') === '1';
-    const mode = urlParams.get('mode'); // 'practice' or 'experiment'
+    const mode = urlParams.get('mode'); // 'practice', 'test', or 'experiment'
+    const rewardOverride = urlParams.get('reward'); // 'rewarded' or 'unrewarded'
 
     // Apply mode-specific settings
     let config = {...CONFIG};
@@ -145,6 +146,14 @@
             <input type="number" id="participant-id-input" placeholder="e.g., 1" min="1" style="padding: 10px; font-size: 18px; width: 200px; text-align: center; border: 2px solid #ccc; border-radius: 4px;">
           </div>
 
+          <div style="margin-bottom: 30px;">
+            <label for="reward-select" style="display: block; font-size: 18px; margin-bottom: 10px;">Training Rewards:</label>
+            <select id="reward-select" style="padding: 10px; font-size: 18px; width: 300px; border: 2px solid #ccc; border-radius: 4px; cursor: pointer;">
+              <option value="rewarded">Rewarded (show stars/points)</option>
+              <option value="unrewarded">Unrewarded (no stars/points)</option>
+            </select>
+          </div>
+
           <p style="font-size: 18px; margin-bottom: 20px;">Select mode:</p>
           <div style="display: flex; flex-direction: column; gap: 20px; max-width: 400px; margin: 0 auto;">
             <button onclick="startExperiment('practice')" style="padding: 20px; font-size: 18px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 8px;">
@@ -158,9 +167,10 @@
             </button>
           </div>
           <p style="font-size: 14px; color: #666; margin-top: 60px;">
-            Practice mode: Rewarded condition only (with points/stars)<br>
-            Final testing: Unrewarded condition only (no points)<br>
-            Full experiment: Both conditions combined
+            <strong>Training Rewards:</strong> Whether to show stars/points during training blocks<br>
+            <strong>Practice mode:</strong> Single condition, shorter (for testing)<br>
+            <strong>Final testing:</strong> Single condition, full test phase only<br>
+            <strong>Full experiment:</strong> Complete session with both conditions
           </p>
         </div>
       `;
@@ -176,7 +186,10 @@
           return;
         }
 
-        window.location.href = '?mode=' + selectedMode + '&participant=' + participantId;
+        const rewardSelect = document.getElementById('reward-select');
+        const rewardCondition = rewardSelect.value;
+
+        window.location.href = '?mode=' + selectedMode + '&participant=' + participantId + '&reward=' + rewardCondition;
       };
     } else {
       // Validate word lists on startup
@@ -289,7 +302,7 @@
             console.log(`Data saved: ${trialFilename}`);
 
             // Generate wide-format plot data
-            const plotCsv = generatePlotData(experimentSessionData.trials, experimentSessionData.participantId);
+            const plotCsv = generatePlotData(experimentSessionData.trials, experimentSessionData);
             const plotFilename = makeFilename(experimentSessionData.participantId, 'plot', experimentSessionData);
 
             // Download plot data (with slight delay to avoid browser blocking)
@@ -309,7 +322,7 @@
           }
         });
 
-        const { timeline, sessionData } = buildExperiment(participantId, jsPsych, mode);
+        const { timeline, sessionData } = buildExperiment(participantId, jsPsych, mode, rewardOverride);
         experimentSessionData = sessionData;
         sessionActive = true;
         jsPsych.run(timeline);

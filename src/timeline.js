@@ -71,7 +71,7 @@ function makeResponseTrial(word, correctKey, keys, blockContext, sessionData, js
  * Generates feedback HTML based on trial outcome and block type
  */
 function generateFeedback(record, blockContext) {
-  const { blockType, condition } = blockContext;
+  const { blockType, condition, rewardOverride } = blockContext;
 
   let feedback = "";
 
@@ -85,15 +85,14 @@ function generateFeedback(record, blockContext) {
   }
 
   // Add speed feedback for training blocks (and test blocks if TEST_REWARDS is enabled)
-  const showRewards = (blockType === "training") || (blockType === "test" && config.TEST_REWARDS);
+  // Only show rewards for rewarded condition AND not globally suppressed by rewardOverride
+  const showRewards = ((blockType === "training") || (blockType === "test" && config.TEST_REWARDS))
+                       && condition === "rewarded"
+                       && rewardOverride !== "unrewarded";
 
   if (showRewards && record.correct === 1 && record.fast === 1) {
     feedback += "<br><br>Faster than your goal";
-
-    // Add star and points for rewarded condition
-    if (condition === "rewarded") {
-      feedback += '<br><svg class="star-icon" width="30" height="30" viewBox="0 0 24 24"><path fill="gold" stroke="orange" stroke-width="1" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> +1';
-    }
+    feedback += '<br><svg class="star-icon" width="30" height="30" viewBox="0 0 24 24"><path fill="gold" stroke="orange" stroke-width="1" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> +1';
   }
 
   // Test phase: show feedback only if TEST_FEEDBACK is true
@@ -294,7 +293,7 @@ function makeGoalScreen(bar, setSize) {
 /**
  * Creates block summary screen shown after blocks
  */
-function makeBlockSummary(blockTrials, blockType, condition, bar) {
+function makeBlockSummary(blockTrials, blockType, condition, bar, rewardOverride) {
   return {
     type: jsPsychHtmlKeyboardResponse,
     stimulus: function() {
@@ -329,8 +328,8 @@ function makeBlockSummary(blockTrials, blockType, condition, bar) {
           </p>
         `;
 
-        // Add points for rewarded condition
-        if (condition === "rewarded") {
+        // Add points for rewarded condition (only if not suppressed by rewardOverride)
+        if (condition === "rewarded" && rewardOverride !== "unrewarded") {
           const starsEarned = blockTrials.filter(t => t.fast === 1).length;
           const bonus = beatGoal ? config.BLOCK_BONUS_POINTS : 0;
           const totalPoints = blockTrials[blockTrials.length - 1].total_points;
@@ -343,7 +342,7 @@ function makeBlockSummary(blockTrials, blockType, condition, bar) {
         }
       } else if (blockType === "test") {
         // Test blocks: minimal feedback (or show rewards if TEST_REWARDS enabled)
-        if (config.TEST_REWARDS && condition === "rewarded") {
+        if (config.TEST_REWARDS && condition === "rewarded" && rewardOverride !== "unrewarded") {
           // Show rewards like training blocks
           const validCorrect = blockTrials.filter(t => t.correct === 1 && t.rt_valid === 1);
           const avg = validCorrect.length > 0
@@ -401,15 +400,15 @@ function makeConditionIntro(condition) {
   let message = "";
 
   if (condition === "rewarded") {
-    message = "In this part, you can earn gold stars! Each fast, correct answer earns a star (+1 point). Beat your speed goal on average for a bonus.";
+    message = "In this part, you can earn points! You'll learn more about how to earn them soon.";
   } else if (condition === "unrewarded") {
-    message = "In this part, there are no stars or points. Just do your best.";
+    message = "In this part, just do your best.";
   }
 
   return {
     type: jsPsychHtmlKeyboardResponse,
     stimulus: `
-      <div style="text-align: center; max-width: 600px; margin: 0 auto;">
+      <div style="text-align: center; max-width: 700px; margin: 0 auto;">
         <h2>New Section</h2>
         <p style="font-size: 20px; line-height: 1.8;">${message}</p>
         <p style="margin-top: 40px;">Press the space bar to continue.</p>

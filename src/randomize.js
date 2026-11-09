@@ -100,19 +100,21 @@ function makeKeyMapping(words, keys, maxAttempts = 10000) {
 /**
  * Determines the experimental version (0-3) based on participant number.
  * Version determines which list is rewarded/unrewarded and the order.
+ * Also assigns new test lists (L3/L4) that were not used during training.
  *
  * @param {number} participantId - Participant number (1-indexed)
- * @returns {Object} Version info with version number, list assignments, and order
+ * @returns {Object} Version info with version number, list assignments, order, and test lists
  */
 function getVersion(participantId) {
   const version = (participantId - 1) % 4;
 
   // Version table from spec §5
+  // R_test and U_test are new lists used only for final testing
   const versionTable = [
-    { version: 0, R: "L1", U: "L2", order: "rewarded_first" },
-    { version: 1, R: "L1", U: "L2", order: "unrewarded_first" },
-    { version: 2, R: "L2", U: "L1", order: "rewarded_first" },
-    { version: 3, R: "L2", U: "L1", order: "unrewarded_first" }
+    { version: 0, R: "L1", U: "L2", R_test: "L3", U_test: "L4", order: "rewarded_first" },
+    { version: 1, R: "L1", U: "L2", R_test: "L3", U_test: "L4", order: "unrewarded_first" },
+    { version: 2, R: "L2", U: "L1", R_test: "L4", U_test: "L3", order: "rewarded_first" },
+    { version: 3, R: "L2", U: "L1", R_test: "L4", U_test: "L3", order: "unrewarded_first" }
   ];
 
   return versionTable[version];

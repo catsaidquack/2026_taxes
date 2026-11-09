@@ -57,7 +57,7 @@ const CONFIG = {
   BLOCK_BONUS_POINTS: 3,
 
   // Whether to show Correct/Incorrect feedback during test phase
-  TEST_FEEDBACK: false,
+  TEST_FEEDBACK: true,
 
   // Whether to show rewards (stars/points) during test phase for rewarded condition
   // If true: rewarded test blocks show stars and points like training blocks

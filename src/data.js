@@ -4,13 +4,15 @@
 /**
  * Session state object that persists across the experiment
  */
-function createSessionData(participantId, versionInfo) {
+function createSessionData(participantId, versionInfo, mode = 'experiment', rewardOverride = null) {
   return {
     participantId: participantId,
     version: versionInfo.version,
     listRewarded: versionInfo.R,
     listUnrewarded: versionInfo.U,
     conditionOrder: versionInfo.order,
+    mode: mode, // 'practice', 'test', or 'experiment'
+    rewardOverride: rewardOverride, // 'rewarded', 'unrewarded', or null
     sessionStart: new Date().toISOString(),
     totalPoints: 0,
     trials: [], // All word-response trials for main CSV
@@ -167,10 +169,27 @@ function makeFilename(participantId, type, sessionData = null) {
   // Include session info if provided
   if (sessionData) {
     const version = sessionData.version !== undefined ? sessionData.version : '?';
+    const mode = sessionData.mode || 'experiment';
+    const rewardOverride = sessionData.rewardOverride;
+
+    // Determine condition label based on mode and override
+    let conditionLabel;
+    if (rewardOverride) {
+      // If override is set, use it
+      conditionLabel = rewardOverride;
+    } else if (mode === 'practice') {
+      conditionLabel = 'rewarded';
+    } else if (mode === 'test') {
+      conditionLabel = 'unrewarded';
+    } else {
+      // Full experiment - use order
+      conditionLabel = sessionData.conditionOrder || 'both';
+    }
+
     const listR = sessionData.listRewarded || '?';
     const listU = sessionData.listUnrewarded || '?';
-    const order = sessionData.conditionOrder || '?';
-    return `P${participantId}_v${version}_RL${listR}_UL${listU}_${order}_${type}_${timestamp}.csv`;
+
+    return `P${participantId}_v${version}_${mode}_${conditionLabel}_RL${listR}_UL${listU}_${type}_${timestamp}.csv`;
   }
 
   return `P${participantId}_${type}_${timestamp}.csv`;
@@ -181,7 +200,8 @@ function makeFilename(participantId, type, sessionData = null) {
  * Returns CSV with bits on X-axis and 4 series as columns
  * Includes slopes, drops, effect, trial counts, and notes (13 rows total)
  */
-function generatePlotData(trials, participantId) {
+function generatePlotData(trials, sessionData) {
+  const participantId = sessionData.participantId;
   // Helper to compute RT mean and count for a specific condition × block_type × set_size
   function computeRTAndCount(condition, blockType, setSize) {
     const filtered = trials.filter(t =>
@@ -277,9 +297,66 @@ function generatePlotData(trials, participantId) {
 
   const note = warnings.concat(lowCells).join('; ') || 'OK';
 
-  // Build 13-row CSV
+  // Get total points from session data
+  const totalPoints = sessionData.totalPoints || 0;
+
+  // Determine column headers based on actual conditions used
+  const mode = sessionData.mode || 'experiment';
+  const rewardOverride = sessionData.rewardOverride;
+
+  // Determine which condition was actually "rewarded" (showed stars/points during training)
+  let rewardedConditionUsed = false;
+  let unrewardedConditionUsed = false;
+
+  if (rewardOverride) {
+    // Override was set - both conditions used same reward setting
+    if (rewardOverride === 'rewarded') {
+      rewardedConditionUsed = true;
+    } else {
+      unrewardedConditionUsed = true;
+    }
+  } else if (mode === 'practice') {
+    rewardedConditionUsed = true;
+  } else if (mode === 'test') {
+    unrewardedConditionUsed = true;
+  } else {
+    // Full experiment - both conditions
+    rewardedConditionUsed = true;
+    unrewardedConditionUsed = true;
+  }
+
+  // Build column headers
+  let col1Base, col1Test, col2Base, col2Test;
+
+  if (hasRewarded && hasUnrewarded) {
+    // Full experiment with both conditions
+    col1Base = rewardedConditionUsed ? 'Rewarded Practice Baseline' : 'Unrewarded Practice Baseline';
+    col1Test = 'Practice Test';
+    col2Base = unrewardedConditionUsed ? 'Final Baseline' : 'Unrewarded Practice Baseline';
+    col2Test = 'Final Test';
+  } else if (hasRewarded) {
+    // Only rewarded trials
+    col1Base = rewardedConditionUsed ? 'Rewarded Practice Baseline' : 'Unrewarded Practice Baseline';
+    col1Test = 'Practice Test';
+    col2Base = '';
+    col2Test = '';
+  } else if (hasUnrewarded) {
+    // Only unrewarded trials
+    col1Base = '';
+    col1Test = '';
+    col2Base = unrewardedConditionUsed ? 'Final Baseline' : 'Unrewarded Practice Baseline';
+    col2Test = 'Final Test';
+  } else {
+    // No data - use generic labels
+    col1Base = 'Rewarded Practice Baseline';
+    col1Test = 'Practice Test';
+    col2Base = 'Final Baseline';
+    col2Test = 'Final Test';
+  }
+
+  // Build 14-row CSV (added total points row)
   const rows = [
-    ['bits', 'Rewarded Baseline', 'Rewarded Test', 'Unrewarded Baseline', 'Unrewarded Test'],
+    ['bits', col1Base, col1Test, col2Base, col2Test],
     [1, data.rew_base_2.rt, data.rew_test_2.rt, data.unrew_base_2.rt, data.unrew_test_2.rt],
     [2, data.rew_base_4.rt, data.rew_test_4.rt, data.unrew_base_4.rt, data.unrew_test_4.rt],
     ['', '', '', '', ''],
@@ -291,6 +368,7 @@ function generatePlotData(trials, participantId) {
     ['', '', '', '', ''],
     ['trials used (2 choices)', data.rew_base_2.n, data.rew_test_2.n, data.unrew_base_2.n, data.unrew_test_2.n],
     ['trials used (4 choices)', data.rew_base_4.n, data.rew_test_4.n, data.unrew_base_4.n, data.unrew_test_4.n],
+    ['total points earned', totalPoints, '', '', ''],
     ['note', note, '', '', '']
   ];
 
