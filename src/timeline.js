@@ -105,21 +105,22 @@ function generateFeedback(record, blockContext) {
 
 /**
  * Creates a complete block of trials
+ * Each word appears exactly REPS_PER_WORD times, shuffled with no immediate repeats
  */
 function makeBlock(words, keyMapping, keys, blockContext, sessionData, jspsych) {
   const setSize = words.length;
-  const trialsPerWord = config.TRIALS_PER_BLOCK / setSize;
+  const repsPerWord = config.REPS_PER_WORD;
 
-  // Create trial list: each word appears trialsPerWord times
+  // Create trial list: each word appears exactly repsPerWord times
   const trialWords = [];
   for (const word of words) {
-    for (let i = 0; i < trialsPerWord; i++) {
+    for (let i = 0; i < repsPerWord; i++) {
       trialWords.push(word);
     }
   }
 
-  // Shuffle with max run constraint
-  const shuffledWords = shuffleMaxRun(trialWords, config.MAX_RUN);
+  // Shuffle with no immediate repeats constraint
+  const shuffledWords = shuffleNoRepeats(trialWords);
 
   // Build trials
   const blockTrials = [];

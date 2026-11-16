@@ -8,17 +8,15 @@ const CONFIG = {
   // Keys used for 4-choice blocks (middle and index fingers)
   KEYS_4: ["d", "f", "j", "k"],
 
-  // Number of trials in each block (must be divisible by 4)
-  TRIALS_PER_BLOCK: 16,
+  // Number of repetitions per word in each block
+  // Block length = set_size × REPS_PER_WORD (2-choice: 12 trials, 4-choice: 24 trials)
+  REPS_PER_WORD: 6,
 
   // Number of baseline blocks per set size per condition
   BASELINE_BLOCKS: 1,
 
   // Number of training blocks per set size per condition
   TRAINING_BLOCKS: 3,
-
-  // Maximum times the same word may appear consecutively
-  MAX_RUN: 3,
 
   // Trial timeout: trial ends if no key pressed by this time
   RESPONSE_TIMEOUT_MS: 4000,
@@ -38,8 +36,11 @@ const CONFIG = {
   // Minimum RT to be considered valid (faster = anticipation)
   RT_MIN_VALID_MS: 200,
 
-  // Minimum number of valid correct trials needed to compute speed bar
-  MIN_TRIALS_FOR_BAR: 3,
+  // Minimum number of valid correct trials needed to compute speed bar from baseline
+  MIN_TRIALS_FOR_BAR: 4,
+
+  // Fallback speed goal if baseline has insufficient correct trials (ms)
+  FALLBACK_GOAL_MS: 2000,
 
   // Minimum time participant must view study review screen (keyboard diagram)
   STUDY_REVIEW_MIN_MS: 10000,

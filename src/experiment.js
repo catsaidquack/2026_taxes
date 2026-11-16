@@ -35,12 +35,12 @@ function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOver
 
   console.log('Key mappings:', keyMappings);
 
-  // Track block trials for computing bars and bonuses
-  const blockHistory = {
-    rewarded_2: [],
-    rewarded_4: [],
-    unrewarded_2: [],
-    unrewarded_4: []
+  // Track whether baseline goals have been set (set once, used for all training)
+  const baselineGoalsSet = {
+    rewarded_2: false,
+    rewarded_4: false,
+    unrewarded_2: false,
+    unrewarded_4: false
   };
 
   // Track round numbers for progress display
@@ -221,16 +221,27 @@ function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOver
       timeline.push({
         type: jsPsychHtmlKeyboardResponse,
         stimulus: function() {
+          const blockSize = setSize * config.REPS_PER_WORD;
           console.log(`Baseline summary: ${condition}_${setSize}, round ${currentRound}/${TOTAL_ROUNDS}, trials: ${sessionData.trials.length}`);
-          // Get the last TRIALS_PER_BLOCK trials from sessionData
-          const startIdx = sessionData.trials.length - config.TRIALS_PER_BLOCK;
+          // Get the last blockSize trials from sessionData
+          const startIdx = sessionData.trials.length - blockSize;
           const blockTrials = sessionData.trials.slice(startIdx);
 
-          // Store for computing next bar
-          if (!blockHistory[historyKey]) {
-            blockHistory[historyKey] = [];
+          // Compute goal from baseline (median of correct trials)
+          if (!baselineGoalsSet[historyKey]) {
+            const validTrials = blockTrials.filter(t => t.correct === 1 && t.rt_valid === 1);
+            if (validTrials.length >= config.MIN_TRIALS_FOR_BAR) {
+              sessionData.bars[historyKey] = blockMedian(blockTrials);
+              sessionData.baselineGoalSufficient = sessionData.baselineGoalSufficient || {};
+              sessionData.baselineGoalSufficient[historyKey] = true;
+            } else {
+              sessionData.bars[historyKey] = config.FALLBACK_GOAL_MS;
+              sessionData.baselineGoalSufficient = sessionData.baselineGoalSufficient || {};
+              sessionData.baselineGoalSufficient[historyKey] = false;
+              console.warn(`Baseline ${historyKey}: only ${validTrials.length} correct trials, using fallback goal`);
+            }
+            baselineGoalsSet[historyKey] = true;
           }
-          blockHistory[historyKey].push(blockTrials);
 
           // Generate summary
           const correct = blockTrials.filter(t => t.correct === 1).length;
@@ -287,17 +298,12 @@ function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOver
         const keyMapping = setSize === 2 ? mapping.two : mapping.four;
         const historyKey = `${condition}_${setSize}`;
 
-        // Goal screen (computed at runtime)
+        // Goal screen (uses baseline goal, does not recompute)
         timeline.push({
           type: jsPsychHtmlKeyboardResponse,
           stimulus: function() {
-            // Compute bar from previous block (now available at runtime)
-            const prevBlock = blockHistory[historyKey][blockHistory[historyKey].length - 1];
-            const bar = computeBar(prevBlock, config.MIN_TRIALS_FOR_BAR,
-              sessionData.bars[historyKey] || config.RESPONSE_TIMEOUT_MS);
-
-            sessionData.bars[historyKey] = bar;
-
+            // Use baseline goal (already computed)
+            const bar = sessionData.bars[historyKey] || config.FALLBACK_GOAL_MS;
             const barSeconds = (bar / 1000).toFixed(2);
 
             // Add point system explanation for rewarded condition
@@ -359,9 +365,10 @@ function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOver
         timeline.push({
           type: jsPsychHtmlKeyboardResponse,
           stimulus: function() {
+            const blockSize = setSize * config.REPS_PER_WORD;
             console.log(`Training summary: ${condition}_${setSize}, block ${blockNum}, round ${currentRound}/${TOTAL_ROUNDS}`);
 
-            const startIdx = sessionData.trials.length - config.TRIALS_PER_BLOCK;
+            const startIdx = sessionData.trials.length - blockSize;
             const blockTrials = sessionData.trials.slice(startIdx);
             const bar = sessionData.bars[historyKey];
 
@@ -374,9 +381,6 @@ function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOver
                 sessionData.totalPoints += bonus;
               }
             }
-
-            // Store for next bar computation
-            blockHistory[historyKey].push(blockTrials);
 
             // Generate summary
             const correct = blockTrials.filter(t => t.correct === 1).length;
@@ -464,86 +468,58 @@ function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOver
     addLearningSection(secondList, secondCondition, 2);
   }
 
-  // 9. Break (no countdown, just space to continue)
-  timeline.push({
-    type: jsPsychHtmlKeyboardResponse,
-    stimulus: `
-      <div style="text-align: center;">
-        <h2>Break</h2>
-        <p style="font-size: 20px;">Great work! Take a break.</p>
-        <p style="margin-top: 40px; font-size: 18px;">Press the space bar when ready to continue.</p>
-      </div>
-    `,
-    choices: [' '],
-    data: { trial_part: 'break' }
-  });
+  // Practice mode ends here - no break or test phase
+  if (mode === 'practice') {
+    // Skip to end screen for practice mode
+  } else if (mode === 'test') {
+    // Test mode: NEW WORD LEARNING at the beginning
+    // Study and practice new word sets, then test on them
 
-  // 9.5. Test phase instructions
-  timeline.push({
-    type: jsPsychHtmlKeyboardResponse,
-    stimulus: function() {
-      // Check if participant actually SAW rewards during training
-      // Only show "no rewards" message if they experienced rewards AND rewards aren't globally suppressed
-      const sawRewards = (mode === 'practice' || mode === 'experiment' || rewardOverride === 'rewarded')
-                         && rewardOverride !== 'unrewarded';
+    // Determine which test list to use based on condition
+    const testList = rewardOverride === 'rewarded' ? versionInfo.R_test : versionInfo.U_test;
+    const testCondition = rewardOverride || "unrewarded";
 
-      let rewardMessage = '';
-      if (sawRewards) {
-        rewardMessage = '<p style="font-size: 18px; margin-top: 20px; color: #d9534f;"><strong>Note:</strong> During this final test, there will be no stars or points. Just try your hardest!</p>';
-      }
+    // Study new 2-word set
+    timeline.push(...makeStudyPhase(WORD_LISTS[testList].two, keyMappings[testList].two, config.KEYS_2));
 
-      return `
+    // Guided practice for new 2-word set
+    timeline.push(...makeGuidedPractice(WORD_LISTS[testList].two, keyMappings[testList].two, config.KEYS_2));
+
+    // Study new 4-word set
+    timeline.push(...makeStudyPhase(WORD_LISTS[testList].four, keyMappings[testList].four, config.KEYS_4));
+
+    // Guided practice for new 4-word set
+    timeline.push(...makeGuidedPractice(WORD_LISTS[testList].four, keyMappings[testList].four, config.KEYS_4));
+
+    // Test intro for test mode
+    timeline.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: `
         <div style="text-align: center; max-width: 600px; margin: 0 auto;">
           <h2>Final Test</h2>
-          <p style="font-size: 20px;">Now you'll be tested on all the words you've learned.</p>
-          ${rewardMessage}
+          <p style="font-size: 20px;">Now you'll be tested on the new words you just learned.</p>
           <p style="font-size: 18px; margin-top: 20px;">Do your best to respond as quickly and accurately as possible.</p>
           <p style="margin-top: 40px;">Press the space bar to begin.</p>
         </div>
-      `;
-    },
-    choices: [' '],
-    data: { trial_part: 'test_intro' }
-  });
+      `,
+      choices: [' '],
+      data: { trial_part: 'test_intro' }
+    });
 
-  // 10. Test phase - adapt based on mode
-  // Use NEW word lists (L3/L4) that were not used during training
-  // Word-key solutions will be displayed before each test block
-  let testOrder;
-  if (mode === 'practice') {
-    // Practice: only test rewarded condition with new list
-    testOrder = [{ list: versionInfo.R_test, condition: "rewarded", setSize: shuffle([2, 4]) }];
-  } else if (mode === 'test') {
-    // Test: only test unrewarded condition with new list
-    testOrder = [{ list: versionInfo.U_test, condition: "unrewarded", setSize: shuffle([2, 4]) }];
-  } else {
-    // Full experiment: test both conditions with new lists
-    const firstCondition = versionInfo.order === "rewarded_first" ? "rewarded" : "unrewarded";
-    const firstTestList = versionInfo.order === "rewarded_first" ? versionInfo.R_test : versionInfo.U_test;
-    const secondCondition = versionInfo.order === "rewarded_first" ? "unrewarded" : "rewarded";
-    const secondTestList = versionInfo.order === "rewarded_first" ? versionInfo.U_test : versionInfo.R_test;
-    testOrder = [
-      { list: firstTestList, condition: firstCondition, setSize: shuffle([2, 4]) },
-      { list: secondTestList, condition: secondCondition, setSize: shuffle([2, 4]) }
-    ];
-  }
-
-  for (const { list, condition, setSize: sizes } of testOrder) {
-    for (const setSize of sizes) {
-      const words = setSize === 2 ? WORD_LISTS[list].two : WORD_LISTS[list].four;
+    // Test on new words (2-choice and 4-choice, random order)
+    const testSizes = shuffle([2, 4]);
+    for (const setSize of testSizes) {
+      const words = setSize === 2 ? WORD_LISTS[testList].two : WORD_LISTS[testList].four;
       const keys = setSize === 2 ? config.KEYS_2 : config.KEYS_4;
-      const keyMapping = setSize === 2 ? keyMappings[list].two : keyMappings[list].four;
-
-      // Show word-key study screen before test block
-      timeline.push(...makeStudyPhase(words, keyMapping, keys));
+      const keyMapping = setSize === 2 ? keyMappings[testList].two : keyMappings[testList].four;
 
       currentRound++;
       timeline.push(makeGetReadyScreen(keys, setSize, currentRound, TOTAL_ROUNDS));
 
       const blockContext = {
         phase: "test",
-        condition: condition,
-        conditionPosition: mode === 'experiment' ? (condition === (versionInfo.order === "rewarded_first" ? "rewarded" : "unrewarded") ? 1 : 2) : 1,
+        condition: testCondition,
+        conditionPosition: 1,
         blockType: "test",
         blockNumber: 1,
         bar: null,
@@ -553,12 +529,10 @@ function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOver
       const block = makeBlock(words, keyMapping, keys, blockContext, sessionData, jspsych);
       timeline.push(...block);
 
-      // Test block summary (runtime)
+      // Test block summary
       timeline.push({
         type: jsPsychHtmlKeyboardResponse,
         stimulus: function() {
-          console.log(`Test summary: round ${currentRound}/${TOTAL_ROUNDS}`);
-
           return `
             <div style="text-align: center;">
               <h2>Round Complete</h2>
@@ -569,6 +543,102 @@ function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOver
         choices: [' '],
         data: { trial_part: 'block_summary' }
       });
+    }
+  } else {
+    // Full experiment mode: Break → Test phase instructions → Test
+
+    // 9. Break (no countdown, just space to continue)
+    timeline.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: `
+        <div style="text-align: center;">
+          <h2>Break</h2>
+          <p style="font-size: 20px;">Great work! Take a break.</p>
+          <p style="margin-top: 40px; font-size: 18px;">Press the space bar when ready to continue.</p>
+        </div>
+      `,
+      choices: [' '],
+      data: { trial_part: 'break' }
+    });
+
+    // 9.5. Test phase instructions
+    timeline.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: function() {
+        // Check if participant actually SAW rewards during training
+        // Only show "no rewards" message if they experienced rewards AND rewards aren't globally suppressed
+        const sawRewards = (mode === 'experiment' || rewardOverride === 'rewarded')
+                           && rewardOverride !== 'unrewarded';
+
+        let rewardMessage = '';
+        if (sawRewards) {
+          rewardMessage = '<p style="font-size: 18px; margin-top: 20px; color: #d9534f;"><strong>Note:</strong> During this final test, there will be no stars or points. Just try your hardest!</p>';
+        }
+
+        return `
+          <div style="text-align: center; max-width: 600px; margin: 0 auto;">
+            <h2>Final Test</h2>
+            <p style="font-size: 20px;">Now you'll be tested on all the words you've learned.</p>
+            ${rewardMessage}
+            <p style="font-size: 18px; margin-top: 20px;">Do your best to respond as quickly and accurately as possible.</p>
+            <p style="margin-top: 40px;">Press the space bar to begin.</p>
+          </div>
+        `;
+      },
+      choices: [' '],
+      data: { trial_part: 'test_intro' }
+    });
+
+    // 10. Test phase - full experiment uses new word lists
+    const firstCondition = versionInfo.order === "rewarded_first" ? "rewarded" : "unrewarded";
+    const firstTestList = versionInfo.order === "rewarded_first" ? versionInfo.R_test : versionInfo.U_test;
+    const secondCondition = versionInfo.order === "rewarded_first" ? "unrewarded" : "rewarded";
+    const secondTestList = versionInfo.order === "rewarded_first" ? versionInfo.U_test : versionInfo.R_test;
+    const testOrder = [
+      { list: firstTestList, condition: firstCondition, setSize: shuffle([2, 4]) },
+      { list: secondTestList, condition: secondCondition, setSize: shuffle([2, 4]) }
+    ];
+
+    for (const { list, condition, setSize: sizes } of testOrder) {
+      for (const setSize of sizes) {
+        const words = setSize === 2 ? WORD_LISTS[list].two : WORD_LISTS[list].four;
+        const keys = setSize === 2 ? config.KEYS_2 : config.KEYS_4;
+        const keyMapping = setSize === 2 ? keyMappings[list].two : keyMappings[list].four;
+
+        // Show word-key study screen before test block
+        timeline.push(...makeStudyPhase(words, keyMapping, keys));
+
+        currentRound++;
+        timeline.push(makeGetReadyScreen(keys, setSize, currentRound, TOTAL_ROUNDS));
+
+        const blockContext = {
+          phase: "test",
+          condition: condition,
+          conditionPosition: condition === firstCondition ? 1 : 2,
+          blockType: "test",
+          blockNumber: 1,
+          bar: null,
+          rewardOverride: rewardOverride
+        };
+
+        const block = makeBlock(words, keyMapping, keys, blockContext, sessionData, jspsych);
+        timeline.push(...block);
+
+        // Test block summary
+        timeline.push({
+          type: jsPsychHtmlKeyboardResponse,
+          stimulus: function() {
+            return `
+              <div style="text-align: center;">
+                <h2>Round Complete</h2>
+                <p style="margin-top: 40px;">Press the space bar to continue.</p>
+              </div>
+            `;
+          },
+          choices: [' '],
+          data: { trial_part: 'block_summary' }
+        });
+      }
     }
   }
 

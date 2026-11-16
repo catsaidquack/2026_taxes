@@ -2,6 +2,32 @@
 // All functions are pure (no side effects) and work in both browser and Node
 
 /**
+ * Computes the median RT from trials.
+ * Only includes trials where correct=1 and rt_valid=1.
+ *
+ * @param {Array<Object>} trials - Array of trial data objects with {correct, rt_valid, rt}
+ * @returns {number|null} Median RT in ms, or null if no qualifying trials
+ */
+function blockMedian(trials) {
+  const validTrials = trials.filter(t => t.correct === 1 && t.rt_valid === 1);
+
+  if (validTrials.length === 0) {
+    return null;
+  }
+
+  const rts = validTrials.map(t => t.rt).sort((a, b) => a - b);
+  const mid = Math.floor(rts.length / 2);
+
+  if (rts.length % 2 === 0) {
+    // Even number: average of two middle values
+    return (rts[mid - 1] + rts[mid]) / 2;
+  } else {
+    // Odd number: middle value
+    return rts[mid];
+  }
+}
+
+/**
  * Computes the block average RT from trials in a block.
  * Only includes trials where correct=1 and rt_valid=1.
  *
@@ -20,8 +46,8 @@ function blockAverage(trials) {
 }
 
 /**
- * Computes the speed bar (goal RT) for a training block.
- * Bar = block average of the previous block with same condition and set size.
+ * Computes the speed bar (goal RT) for a training block using MEDIAN.
+ * Bar = block median of the previous block with same condition and set size.
  * First training block uses its baseline block.
  *
  * @param {Array<Object>} previousTrials - Trials from the previous block
@@ -36,7 +62,7 @@ function computeBar(previousTrials, minTrials, fallbackBar) {
     return fallbackBar;
   }
 
-  return blockAverage(previousTrials);
+  return blockMedian(previousTrials);
 }
 
 /**
@@ -91,5 +117,5 @@ function hickSlope(rt2, rt4) {
 
 // Export for both browser (as globals) and Node (as module)
 if (typeof module !== "undefined") {
-  module.exports = { blockAverage, computeBar, isFast, blockBonus, hickSlope };
+  module.exports = { blockMedian, blockAverage, computeBar, isFast, blockBonus, hickSlope };
 }

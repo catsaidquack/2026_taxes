@@ -65,9 +65,12 @@ function scoreTrial(trialData, sessionData, blockContext, jsPsychInstance) {
     fast = isFast({ correct, rt_valid: rtValid, rt }, bar);
   }
 
-  // Points (only in rewarded training blocks)
+  // Get rewardOverride from blockContext
+  const rewardOverride = blockContext.rewardOverride;
+
+  // Points (only in rewarded training blocks AND not suppressed by rewardOverride)
   let pointsEarned = 0;
-  if (condition === "rewarded" && blockType === "training" && fast === 1) {
+  if (condition === "rewarded" && blockType === "training" && fast === 1 && rewardOverride !== "unrewarded") {
     pointsEarned = config.POINTS_PER_FAST_CORRECT;
   }
 
@@ -101,6 +104,7 @@ function scoreTrial(trialData, sessionData, blockContext, jsPsychInstance) {
     rt: rt,
     rt_valid: rtValid,
     timed_out: timedOut,
+    prev_word: previousWord || "",
     is_repeat: isRepeat,
     bar_ms: (blockType === "training" && bar !== null) ? bar : "",
     fast: fast,
@@ -129,7 +133,7 @@ function trialsToCSV(trials) {
     "participant_id", "version", "list_rewarded", "list_unrewarded",
     "condition_order", "phase", "condition", "condition_position", "block_type",
     "block_number", "set_size", "trial_in_block", "word", "correct_key",
-    "key_pressed", "correct", "rt", "rt_valid", "timed_out", "is_repeat",
+    "key_pressed", "correct", "rt", "rt_valid", "timed_out", "prev_word", "is_repeat",
     "bar_ms", "fast", "points_earned", "block_bonus", "total_points", "session_start"
   ];
 
@@ -198,26 +202,36 @@ function makeFilename(participantId, type, sessionData = null) {
 /**
  * Generates wide-format plot data from trials
  * Returns CSV with bits on X-axis and 4 series as columns
- * Includes slopes, drops, effect, trial counts, and notes (13 rows total)
+ * Includes slopes, slope changes, effect, trial counts, and notes (13 rows total)
  */
 function generatePlotData(trials, sessionData) {
   const participantId = sessionData.participantId;
-  // Helper to compute RT mean and count for a specific condition × block_type × set_size
+  // Helper to compute RT median, accuracy, and count for a specific condition × block_type × set_size
   function computeRTAndCount(condition, blockType, setSize) {
-    const filtered = trials.filter(t =>
+    const allTrials = trials.filter(t =>
       t.condition === condition &&
       t.block_type === blockType &&
-      t.set_size === setSize &&
-      t.correct === 1 &&
-      t.rt_valid === 1
+      t.set_size === setSize
     );
 
-    const count = filtered.length;
-    if (count === 0) return { rt: '', n: 0 };
+    const correctTrials = allTrials.filter(t => t.correct === 1);
+    const validCorrect = correctTrials.filter(t => t.rt_valid === 1);
 
-    const sum = filtered.reduce((acc, t) => acc + t.rt, 0);
-    const mean = sum / filtered.length;
-    return { rt: mean.toFixed(1), n: count };
+    const totalCount = allTrials.length;
+    const accuracy = totalCount > 0 ? (correctTrials.length / totalCount * 100).toFixed(1) : '';
+
+    if (validCorrect.length === 0) {
+      return { rt: '', n: validCorrect.length, accuracy: accuracy };
+    }
+
+    // Compute median RT from valid correct trials
+    const rts = validCorrect.map(t => t.rt).sort((a, b) => a - b);
+    const mid = Math.floor(rts.length / 2);
+    const median = rts.length % 2 === 0
+      ? (rts[mid - 1] + rts[mid]) / 2
+      : rts[mid];
+
+    return { rt: median.toFixed(1), n: validCorrect.length, accuracy: accuracy };
   }
 
   // Collect all data
@@ -261,15 +275,15 @@ function generatePlotData(trials, sessionData) {
   const unrew_base_slope = computeSlope(data.unrew_base_2.rt, data.unrew_base_4.rt);
   const unrew_test_slope = computeSlope(data.unrew_test_2.rt, data.unrew_test_4.rt);
 
-  // Compute drops
-  const rew_drop = (rew_base_slope !== '' && rew_test_slope !== '')
-    ? (parseFloat(rew_base_slope) - parseFloat(rew_test_slope)).toFixed(1) : '';
-  const unrew_drop = (unrew_base_slope !== '' && unrew_test_slope !== '')
-    ? (parseFloat(unrew_base_slope) - parseFloat(unrew_test_slope)).toFixed(1) : '';
+  // Compute slope changes (positive = slope got steeper)
+  const rew_slope_change = (rew_base_slope !== '' && rew_test_slope !== '')
+    ? (parseFloat(rew_test_slope) - parseFloat(rew_base_slope)).toFixed(1) : '';
+  const unrew_slope_change = (unrew_base_slope !== '' && unrew_test_slope !== '')
+    ? (parseFloat(unrew_test_slope) - parseFloat(unrew_base_slope)).toFixed(1) : '';
 
   // Compute effect
-  const effect = (rew_drop !== '' && unrew_drop !== '')
-    ? (parseFloat(rew_drop) - parseFloat(unrew_drop)).toFixed(1) : '';
+  const effect = (rew_slope_change !== '' && unrew_slope_change !== '')
+    ? (parseFloat(rew_slope_change) - parseFloat(unrew_slope_change)).toFixed(1) : '';
 
   // Check for low cells (n < 5) and build note
   const lowCells = [];
@@ -354,7 +368,7 @@ function generatePlotData(trials, sessionData) {
     col2Test = 'Final Test';
   }
 
-  // Build 14-row CSV (added total points row)
+  // Build CSV with RT data, slopes, slope changes, accuracy, and metadata
   const rows = [
     ['bits', col1Base, col1Test, col2Base, col2Test],
     [1, data.rew_base_2.rt, data.rew_test_2.rt, data.unrew_base_2.rt, data.unrew_test_2.rt],
@@ -362,9 +376,12 @@ function generatePlotData(trials, sessionData) {
     ['', '', '', '', ''],
     ['slope (ms/bit)', rew_base_slope, rew_test_slope, unrew_base_slope, unrew_test_slope],
     ['', '', '', '', ''],
-    ['rewarded drop', rew_drop, '', '', ''],
-    ['unrewarded drop', unrew_drop, '', '', ''],
+    ['rewarded slope change', rew_slope_change, '', '', ''],
+    ['unrewarded slope change', unrew_slope_change, '', '', ''],
     ['reward effect', effect, '', '', ''],
+    ['', '', '', '', ''],
+    ['accuracy % (2 choices)', data.rew_base_2.accuracy, data.rew_test_2.accuracy, data.unrew_base_2.accuracy, data.unrew_test_2.accuracy],
+    ['accuracy % (4 choices)', data.rew_base_4.accuracy, data.rew_test_4.accuracy, data.unrew_base_4.accuracy, data.unrew_test_4.accuracy],
     ['', '', '', '', ''],
     ['trials used (2 choices)', data.rew_base_2.n, data.rew_test_2.n, data.unrew_base_2.n, data.unrew_test_2.n],
     ['trials used (4 choices)', data.rew_base_4.n, data.rew_test_4.n, data.unrew_base_4.n, data.unrew_test_4.n],

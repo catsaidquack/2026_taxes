@@ -1,17 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(node test_simulation.js)",
-      "Bash(node before_after_comparison.js)",
-      "Bash(node verify_test_new_words.js)",
-      "Bash(node verify_fixed_mappings.js)",
-      "Bash(node test_cross_participant.js)",
-      "Read(//Users/kirafox/Downloads/**)",
-      "Bash(awk -F',' 'NR==1 || NR<=5 {print}' \"/Users/kirafox/Downloads/P6767676767_v2_experiment_rewarded_RLL2_ULL1_data_2026-11-07-23.csv\")",
-      "Bash(awk -F',' 'NR>1 {print $7\"\"\"\",\"\"\"\"$9\"\"\"\",\"\"\"\"$11}' \"/Users/kirafox/Downloads/P6767676767_v2_experiment_rewarded_RLL2_ULL1_data_2026-11-07-23.csv\")",
-      "Bash(sort -k2,2 -k3,3 -k4,4)",
-      "Bash(node test_all_versions.js)",
-      "Bash(node -e \"\nconst { buildExperiment } = require(''''./src/experiment.js'''');\n\n// Mock jsPsych\nconst jspsych = {\n  data: { get: () => ({ last: () => ({ values: () => [{}] }) }) },\n  pluginAPI: { compareKeys: (a, b) => a === b }\n};\n\n// Build experiment for participant with unrewarded condition\nconst result = buildExperiment(1, jspsych, ''''experiment'''');\n\n// Search timeline for point system explanations\nlet foundInUnrewarded = false;\nlet foundInRewarded = false;\n\nresult.timeline.forEach((trial, idx) => {\n  if (trial.stimulus && typeof trial.stimulus === ''''function'''') {\n    const html = trial.stimulus();\n    if (html.includes(''''How to earn points'''')) {\n      // Check if this is in rewarded or unrewarded section\n      console.log(''''Found points explanation at trial index:'''', idx);\n      console.log(''''Trial data:'''', trial.data);\n    }\n  } else if (trial.stimulus && trial.stimulus.includes(''''How to earn points'''')) {\n    console.log(''''Found points explanation (static) at trial index:'''', idx);\n    console.log(''''Trial data:'''', trial.data);\n  }\n});\n\")"
+      "Bash(node run_verification.js)"
     ],
     "deny": [],
     "ask": []

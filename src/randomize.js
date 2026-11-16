@@ -2,6 +2,40 @@
 // All functions are pure (no side effects) and work in both browser and Node
 
 /**
+ * Shuffles an array ensuring no immediate repeats (no element appears twice in a row).
+ * Uses rejection sampling: shuffle and check, retry if any immediate repeats found.
+ *
+ * @param {Array} array - Array to shuffle (will not be modified)
+ * @param {number} maxAttempts - Maximum shuffle attempts before giving up
+ * @returns {Array} Shuffled array with no immediate repeats
+ * @throws {Error} If unable to find valid shuffle within maxAttempts
+ */
+function shuffleNoRepeats(array, maxAttempts = 10000) {
+  if (array.length === 0) return [];
+  if (array.length === 1) return [...array];
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const shuffled = shuffle(array);
+
+    // Check for immediate repeats
+    let hasRepeat = false;
+    for (let i = 1; i < shuffled.length; i++) {
+      if (shuffled[i] === shuffled[i - 1]) {
+        hasRepeat = true;
+        break;
+      }
+    }
+
+    if (!hasRepeat) {
+      return shuffled;
+    }
+  }
+
+  throw new Error(`Failed to generate valid shuffle after ${maxAttempts} attempts (no immediate repeats constraint)`);
+}
+
+/**
+ * DEPRECATED: Use shuffleNoRepeats instead.
  * Shuffles an array and ensures no element appears more than maxRun times consecutively.
  * Uses rejection sampling: shuffle and check, retry if constraint violated.
  *
@@ -122,5 +156,5 @@ function getVersion(participantId) {
 
 // Export for both browser (as globals) and Node (as module)
 if (typeof module !== "undefined") {
-  module.exports = { shuffleMaxRun, makeKeyMapping, getVersion, shuffle };
+  module.exports = { shuffleNoRepeats, shuffleMaxRun, makeKeyMapping, getVersion, shuffle };
 }
