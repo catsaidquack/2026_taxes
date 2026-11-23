@@ -119,8 +119,9 @@ function makeBlock(words, keyMapping, keys, blockContext, sessionData, jspsych) 
     }
   }
 
-  // Shuffle with no immediate repeats constraint
-  const shuffledWords = shuffleNoRepeats(trialWords);
+  // Shuffle with max run constraint (allow up to 3 consecutive same words)
+  // This provides randomness while preventing very long runs
+  const shuffledWords = shuffleMaxRun(trialWords, 3);
 
   // Build trials
   const blockTrials = [];

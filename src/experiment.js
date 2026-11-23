@@ -354,7 +354,7 @@ function buildExperiment(participantId, jspsych, mode = 'experiment', rewardOver
         // Override blockContext.bar getter to compute at trial time
         Object.defineProperty(blockContext, 'bar', {
           get: function() {
-            return sessionData.bars[currentHistoryKey] || config.RESPONSE_TIMEOUT_MS;
+            return sessionData.bars[currentHistoryKey] || config.FALLBACK_GOAL_MS;
           }
         });
 

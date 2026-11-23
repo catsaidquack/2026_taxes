@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(node run_verification.js)"
+      "Bash(node run_verification.js)",
+      "Bash(npm test)",
+      "Bash(node -e \"\nconst { shuffleNoRepeats, shuffleMaxRun } = require(''./src/randomize.js'');\n\n// Create array like a 2-choice block: 6 ''rock'', 6 ''fish''\nconst words = [''rock'', ''rock'', ''rock'', ''rock'', ''rock'', ''rock'', \n               ''fish'', ''fish'', ''fish'', ''fish'', ''fish'', ''fish''];\n\nconsole.log(''OLD (no immediate repeats):'');\nconsole.log(shuffleNoRepeats(words).join('' ''));\nconsole.log(shuffleNoRepeats(words).join('' ''));\nconsole.log(shuffleNoRepeats(words).join('' ''));\n\nconsole.log(''\\nNEW (max run of 3):'');\nconsole.log(shuffleMaxRun(words, 3).join('' ''));\nconsole.log(shuffleMaxRun(words, 3).join('' ''));\nconsole.log(shuffleMaxRun(words, 3).join('' ''));\n\")"
     ],
     "deny": [],
     "ask": []

@@ -2,22 +2,23 @@
 // Two lists (L1, L2), each with a 2-word and 4-word set
 // PLACEHOLDER WORDS - Replace with actual experimental stimuli
 
+// Words are ordered by their key position (d, f, j, k) for consistency across sessions
 const WORD_LISTS = {
   L1: {
-    two: ["lamp", "book"],
-    four: ["tree", "moon", "star", "rain"]
+    two: ["book", "lamp"],           // f, j
+    four: ["star", "rain", "moon", "tree"]  // d, f, j, k
   },
   L2: {
-    two: ["fish", "rock"],
-    four: ["wave", "snow", "fire", "leaf"]
+    two: ["rock", "fish"],           // f, j
+    four: ["leaf", "snow", "wave", "fire"]  // d, f, j, k
   },
   L3: {
-    two: ["door", "coat"],
-    four: ["wind", "sand", "bird", "gold"]
+    two: ["door", "coat"],           // f, j
+    four: ["gold", "sand", "bird", "wind"]  // d, f, j, k
   },
   L4: {
-    two: ["mood", "road"],
-    four: ["ring", "coin", "town", "lake"]
+    two: ["mood", "road"],           // f, j
+    four: ["coin", "lake", "town", "ring"]  // d, f, j, k
   }
 };
 
@@ -115,6 +116,7 @@ function validateWordLists(lists) {
 
 /**
  * Creates key mapping for a word list using fixed assignments
+ * Note: WORD_LISTS arrays are already ordered by key position (d, f, j, k) for consistency
  * @param {Array<string>} words - Words to create mapping for
  * @returns {Object} Mapping from word to key
  */
