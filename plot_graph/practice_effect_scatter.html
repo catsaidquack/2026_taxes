@@ -1,0 +1,106 @@
+<!DOCTYPE html><html><body style="margin:0;padding:0;background:white;"><svg xmlns="http://www.w3.org/2000/svg" width="700" height="500" style="background:#fff; font-family: Arial, sans-serif;">
+
+  <!-- Title -->
+  <text x="375" y="32" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">Practice Effect by Participant</text>
+
+  <!-- Y axis label -->
+  <text x="16" y="235" text-anchor="middle" font-size="13" fill="#444" transform="rotate(-90, 16, 235)">Practice Effect (ms/bit)</text>
+
+  <!--
+    y(val) = 420 - (val + 650) * 370/1200
+    y(0)   = 220
+    P1=241.5  → y=145   x=120
+    P5=27.5   → y=211   x=200
+    P6=-446.5 → y=357   x=280
+    P7=202.5  → y=157   x=360
+    Avg_unr=6.25 → y=218  x=240
+    P2=-610.5 → y=408   x=440
+    P3=498.5  → y=66    x=530
+    P4=-38.5  → y=232   x=620
+    Avg_rew=-50.17 → y=235  x=530
+  -->
+
+  <!-- Y gridlines -->
+  <line x1="80" y1="405" x2="670" y2="405" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="405" x2="80" y2="405" stroke="#888" stroke-width="1"/>
+  <text x="72" y="409" text-anchor="end" font-size="11" fill="#555">-600</text>
+
+  <line x1="80" y1="343" x2="670" y2="343" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="343" x2="80" y2="343" stroke="#888" stroke-width="1"/>
+  <text x="72" y="347" text-anchor="end" font-size="11" fill="#555">-400</text>
+
+  <line x1="80" y1="281" x2="670" y2="281" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="281" x2="80" y2="281" stroke="#888" stroke-width="1"/>
+  <text x="72" y="285" text-anchor="end" font-size="11" fill="#555">-200</text>
+
+  <line x1="80" y1="220" x2="670" y2="220" stroke="#999" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <line x1="75" y1="220" x2="80" y2="220" stroke="#888" stroke-width="1"/>
+  <text x="72" y="224" text-anchor="end" font-size="11" fill="#555">0</text>
+
+  <line x1="80" y1="158" x2="670" y2="158" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="158" x2="80" y2="158" stroke="#888" stroke-width="1"/>
+  <text x="72" y="162" text-anchor="end" font-size="11" fill="#555">200</text>
+
+  <line x1="80" y1="96" x2="670" y2="96" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="96" x2="80" y2="96" stroke="#888" stroke-width="1"/>
+  <text x="72" y="100" text-anchor="end" font-size="11" fill="#555">400</text>
+
+  <!-- Axes -->
+  <line x1="80" y1="50" x2="80" y2="420" stroke="#666" stroke-width="2"/>
+  <line x1="80" y1="420" x2="670" y2="420" stroke="#666" stroke-width="2"/>
+
+  <!-- Divider between groups -->
+  <line x1="400" y1="50" x2="400" y2="425" stroke="#ccc" stroke-width="1.5" stroke-dasharray="6,4"/>
+
+  <!-- === UNREWARDED dots: #4A90D9 === -->
+  <circle cx="120" cy="145" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="120" y="133" text-anchor="middle" font-size="11" fill="#2060A0" font-weight="bold">241.5</text>
+  <text x="120" y="435" text-anchor="middle" font-size="12" fill="#2060A0">P1</text>
+
+  <circle cx="200" cy="211" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="200" y="199" text-anchor="middle" font-size="11" fill="#2060A0" font-weight="bold">27.5</text>
+  <text x="200" y="435" text-anchor="middle" font-size="12" fill="#2060A0">P5</text>
+
+  <circle cx="280" cy="357" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="280" y="345" text-anchor="middle" font-size="11" fill="#2060A0" font-weight="bold">-446.5</text>
+  <text x="280" y="435" text-anchor="middle" font-size="12" fill="#2060A0">P6</text>
+
+  <circle cx="360" cy="157" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="360" y="145" text-anchor="middle" font-size="11" fill="#2060A0" font-weight="bold">202.5</text>
+  <text x="360" y="435" text-anchor="middle" font-size="12" fill="#2060A0">P7</text>
+
+  <!-- Avg unrewarded: diamond at x=240, y=218 -->
+  <polygon points="240,208 250,218 240,228 230,218" fill="#1A60A8" stroke="#0A3070" stroke-width="1.5"/>
+  <text x="240" y="204" text-anchor="middle" font-size="11" fill="#1A60A8" font-weight="bold">Avg: 6.3</text>
+
+  <!-- === REWARDED dots: #E05C5C === -->
+  <circle cx="440" cy="408" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="440" y="396" text-anchor="middle" font-size="11" fill="#A02020" font-weight="bold">-610.5</text>
+  <text x="440" y="435" text-anchor="middle" font-size="12" fill="#A02020">P2</text>
+
+  <circle cx="530" cy="66" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="530" y="54" text-anchor="middle" font-size="11" fill="#A02020" font-weight="bold">498.5</text>
+  <text x="530" y="435" text-anchor="middle" font-size="12" fill="#A02020">P3</text>
+
+  <circle cx="620" cy="232" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="620" y="220" text-anchor="middle" font-size="11" fill="#A02020" font-weight="bold">-38.5</text>
+  <text x="620" y="435" text-anchor="middle" font-size="12" fill="#A02020">P4</text>
+
+  <!-- Avg rewarded: diamond at x=530, y=235 -->
+  <polygon points="530,225 540,235 530,245 520,235" fill="#A02020" stroke="#600000" stroke-width="1.5"/>
+  <text x="548" y="239" text-anchor="start" font-size="11" fill="#A02020" font-weight="bold">Avg: -50.2</text>
+
+  <!-- Group labels -->
+  <text x="240" y="458" text-anchor="middle" font-size="13" fill="#2060A0" font-weight="bold">Unrewarded</text>
+  <text x="530" y="458" text-anchor="middle" font-size="13" fill="#A02020" font-weight="bold">Rewarded</text>
+
+  <!-- Legend -->
+  <circle cx="89" cy="63" r="7" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="102" y="67" font-size="12" fill="#333">Unrewarded</text>
+  <circle cx="89" cy="83" r="7" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="102" y="87" font-size="12" fill="#333">Rewarded</text>
+  <polygon points="89,100 97,108 89,116 81,108" fill="#1A60A8" stroke="#0A3070" stroke-width="1.2"/>
+  <text x="102" y="112" font-size="12" fill="#333">Group Average</text>
+
+</svg>
+</body></html>
