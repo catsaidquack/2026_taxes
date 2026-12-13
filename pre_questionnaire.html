@@ -364,7 +364,7 @@
     const csv = rows.map(r => csvEscape(r[0]) + ',' + csvEscape(r[1])).join('\n');
 
     const pid = document.getElementById('participant-id').value || 'unknown';
-    const filename = 'pre_questionnaire_p' + pid + '.csv';
+    const filename = 'p' + pid + '_pre_questionnaire.csv';
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url  = URL.createObjectURL(blob);
