@@ -1,19 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "Bash(node run_verification.js)",
-      "Bash(npm test)",
-      "Bash(node -e \"\nconst { shuffleNoRepeats, shuffleMaxRun } = require(''./src/randomize.js'');\n\n// Create array like a 2-choice block: 6 ''rock'', 6 ''fish''\nconst words = [''rock'', ''rock'', ''rock'', ''rock'', ''rock'', ''rock'', \n               ''fish'', ''fish'', ''fish'', ''fish'', ''fish'', ''fish''];\n\nconsole.log(''OLD (no immediate repeats):'');\nconsole.log(shuffleNoRepeats(words).join('' ''));\nconsole.log(shuffleNoRepeats(words).join('' ''));\nconsole.log(shuffleNoRepeats(words).join('' ''));\n\nconsole.log(''\\nNEW (max run of 3):'');\nconsole.log(shuffleMaxRun(words, 3).join('' ''));\nconsole.log(shuffleMaxRun(words, 3).join('' ''));\nconsole.log(shuffleMaxRun(words, 3).join('' ''));\n\")",
-      "Bash(node -e \"require(''''canvas'''')\")",
-      "Bash(node -e \"require(''''chart.js'''')\")",
-      "Bash(node -e \"require(''''vega'''')\")",
-      "Bash(node -e \"require(''''d3'''')\")",
-      "Bash(python3 -c \"import matplotlib; print(''matplotlib ok'')\")",
-      "Bash(python3 -c \"import numpy; print(''numpy ok'')\")",
-      "Bash(pip3 install matplotlib numpy)",
-      "Bash(pip3 list)",
-      "Bash(pip3 install matplotlib --quiet)",
-      "Bash(sips --version)"
+      "Bash(python3 -c \"import cairosvg\")",
+      "Bash(python3 -c \"import PIL\")",
+      "Bash(python3 -c \"from selenium import webdriver\")",
+      "Bash(git checkout -- src/experiment.js index.html)"
     ],
     "deny": [],
     "ask": []
