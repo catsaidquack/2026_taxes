@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" style="background:#fff; font-family: Arial, sans-serif;">
+
+  <!-- Title -->
+  <text x="490" y="32" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">Practice Effect by Participant</text>
+
+  <!-- Y axis label -->
+  <text x="16" y="255" text-anchor="middle" font-size="13" fill="#444" transform="rotate(-90, 16, 255)">Practice Effect (ms/bit)</text>
+
+  <!--
+    Coordinate system:
+    zero_y = 242.9 (~243), top=50, bottom=460
+    total y range = 1700 (-900 to +800)
+    px_per_unit = 410/1700 = 0.2412
+
+    y(val) = 243 - val * 0.2412
+  -->
+
+  <!-- Y gridlines and tick labels -->
+  <line x1="80" y1="436" x2="880" y2="436" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="436" x2="80" y2="436" stroke="#888" stroke-width="1"/>
+  <text x="72" y="440" text-anchor="end" font-size="11" fill="#555">-800</text>
+
+  <line x1="80" y1="388" x2="880" y2="388" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="388" x2="80" y2="388" stroke="#888" stroke-width="1"/>
+  <text x="72" y="392" text-anchor="end" font-size="11" fill="#555">-600</text>
+
+  <line x1="80" y1="339" x2="880" y2="339" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="339" x2="80" y2="339" stroke="#888" stroke-width="1"/>
+  <text x="72" y="343" text-anchor="end" font-size="11" fill="#555">-400</text>
+
+  <line x1="80" y1="291" x2="880" y2="291" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="291" x2="80" y2="291" stroke="#888" stroke-width="1"/>
+  <text x="72" y="295" text-anchor="end" font-size="11" fill="#555">-200</text>
+
+  <!-- Zero line dashed -->
+  <line x1="80" y1="243" x2="880" y2="243" stroke="#999" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <line x1="75" y1="243" x2="80" y2="243" stroke="#888" stroke-width="1"/>
+  <text x="72" y="247" text-anchor="end" font-size="11" fill="#555">0</text>
+
+  <line x1="80" y1="195" x2="880" y2="195" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="195" x2="80" y2="195" stroke="#888" stroke-width="1"/>
+  <text x="72" y="199" text-anchor="end" font-size="11" fill="#555">200</text>
+
+  <line x1="80" y1="146" x2="880" y2="146" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="146" x2="80" y2="146" stroke="#888" stroke-width="1"/>
+  <text x="72" y="150" text-anchor="end" font-size="11" fill="#555">400</text>
+
+  <line x1="80" y1="98" x2="880" y2="98" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="98" x2="80" y2="98" stroke="#888" stroke-width="1"/>
+  <text x="72" y="102" text-anchor="end" font-size="11" fill="#555">600</text>
+
+  <line x1="80" y1="50" x2="880" y2="50" stroke="#eee" stroke-width="1"/>
+  <line x1="75" y1="50" x2="80" y2="50" stroke="#888" stroke-width="1"/>
+  <text x="72" y="54" text-anchor="end" font-size="11" fill="#555">800</text>
+
+  <!-- Axes -->
+  <line x1="80" y1="50" x2="80" y2="460" stroke="#666" stroke-width="2"/>
+  <line x1="80" y1="460" x2="880" y2="460" stroke="#666" stroke-width="2"/>
+
+  <!-- Divider between Unrewarded / Rewarded groups -->
+  <line x1="472" y1="50" x2="472" y2="465" stroke="#ccc" stroke-width="1.5" stroke-dasharray="6,4"/>
+
+  <!-- ===================== UNREWARDED dots: #4A90D9 ===================== -->
+  <!-- P1: val=241.5, cx=90, cy=185 -->
+  <circle cx="90" cy="185" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="90" y="173" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">241.5</text>
+  <text x="90" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P1</text>
+
+  <!-- P5: val=27.5, cx=109, cy=236 -->
+  <circle cx="109" cy="236" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="109" y="224" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">27.5</text>
+  <text x="109" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P5</text>
+
+  <!-- P6: val=-446.5, cx=128, cy=351 -->
+  <circle cx="128" cy="351" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="128" y="339" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">-446.5</text>
+  <text x="128" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P6</text>
+
+  <!-- P7: val=202.5, cx=148, cy=194 -->
+  <circle cx="148" cy="194" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="148" y="182" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">202.5</text>
+  <text x="148" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P7</text>
+
+  <!-- P8: val=-354.5, cx=167, cy=328 -->
+  <circle cx="167" cy="328" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="167" y="316" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">-354.5</text>
+  <text x="167" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P8</text>
+
+  <!-- P9: val=83.0, cx=186, cy=223 -->
+  <circle cx="186" cy="223" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="186" y="211" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">83.0</text>
+  <text x="186" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P9</text>
+
+  <!-- P10: val=-317.0, cx=205, cy=319 -->
+  <circle cx="205" cy="319" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="205" y="307" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">-317.0</text>
+  <text x="205" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P10</text>
+
+  <!-- P16: val=38.5, cx=224, cy=234 -->
+  <circle cx="224" cy="234" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="224" y="222" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">38.5</text>
+  <text x="224" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P16</text>
+
+  <!-- P17: val=-4.5, cx=244, cy=244 -->
+  <circle cx="244" cy="244" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="244" y="232" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">-4.5</text>
+  <text x="244" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P17</text>
+
+  <!-- P18: val=724.5, cx=263, cy=68 -->
+  <circle cx="263" cy="68" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="263" y="56" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">724.5</text>
+  <text x="263" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P18</text>
+
+  <!-- P19: val=228.5, cx=282, cy=188 -->
+  <circle cx="282" cy="188" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="282" y="176" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">228.5</text>
+  <text x="282" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P19</text>
+
+  <!-- P20: val=-660.5, cx=301, cy=402 -->
+  <circle cx="301" cy="402" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="301" y="390" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">-660.5</text>
+  <text x="301" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P20</text>
+
+  <!-- P21: val=-228.0, cx=321, cy=298 -->
+  <circle cx="321" cy="298" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="321" y="286" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">-228.0</text>
+  <text x="321" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P21</text>
+
+  <!-- P23: val=403.5, cx=340, cy=146 -->
+  <circle cx="340" cy="146" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="340" y="134" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">403.5</text>
+  <text x="340" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P23</text>
+
+  <!-- P24: val=159.5, cx=359, cy=204 -->
+  <circle cx="359" cy="204" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="359" y="192" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">159.5</text>
+  <text x="359" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P24</text>
+
+  <!-- P25: val=69.0, cx=378, cy=226 -->
+  <circle cx="378" cy="226" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="378" y="214" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">69.0</text>
+  <text x="378" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P25</text>
+
+  <!-- P26: val=-800.5, cx=397, cy=436 -->
+  <circle cx="397" cy="436" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="397" y="424" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">-800.5</text>
+  <text x="397" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P26</text>
+
+  <!-- P27: val=377.0, cx=417, cy=152 -->
+  <circle cx="417" cy="152" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="417" y="140" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">377.0</text>
+  <text x="417" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P27</text>
+
+  <!-- P28: val=709.0, cx=436, cy=72 -->
+  <circle cx="436" cy="72" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="436" y="60" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">709.0</text>
+  <text x="436" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P28</text>
+
+  <!-- P32: val=367.5, cx=455, cy=154 -->
+  <circle cx="455" cy="154" r="8" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="455" y="142" text-anchor="middle" font-size="10" fill="#2060A0" font-weight="bold">367.5</text>
+  <text x="455" y="475" text-anchor="middle" font-size="11" fill="#2060A0">P32</text>
+
+  <!-- Avg unrewarded diamond: avg=41.0, y=233, midx=272 -->
+  <polygon points="272,223 282,233 272,243 262,233" fill="#1A60A8" stroke="#0A3070" stroke-width="1.5"/>
+  <text x="272" y="260" text-anchor="middle" font-size="10" fill="#1A60A8" font-weight="bold">Avg: 41.0</text>
+
+  <!-- ===================== REWARDED dots: #E05C5C ===================== -->
+  <!-- P2: val=-610.5, cx=495, cy=390 -->
+  <circle cx="495" cy="390" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="495" y="378" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">-610.5</text>
+  <text x="495" y="475" text-anchor="middle" font-size="11" fill="#A02020">P2</text>
+
+  <!-- P3: val=498.5, cx=523, cy=123 -->
+  <circle cx="523" cy="123" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="523" y="111" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">498.5</text>
+  <text x="523" y="475" text-anchor="middle" font-size="11" fill="#A02020">P3</text>
+
+  <!-- P4: val=-38.5, cx=551, cy=252 -->
+  <circle cx="551" cy="252" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="551" y="240" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">-38.5</text>
+  <text x="551" y="475" text-anchor="middle" font-size="11" fill="#A02020">P4</text>
+
+  <!-- P11: val=180.5, cx=579, cy=199 -->
+  <circle cx="579" cy="199" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="579" y="187" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">180.5</text>
+  <text x="579" y="475" text-anchor="middle" font-size="11" fill="#A02020">P11</text>
+
+  <!-- P12: val=238.0, cx=607, cy=186 -->
+  <circle cx="607" cy="186" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="607" y="174" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">238.0</text>
+  <text x="607" y="475" text-anchor="middle" font-size="11" fill="#A02020">P12</text>
+
+  <!-- P13: val=-574.5, cx=635, cy=381 -->
+  <circle cx="635" cy="381" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="635" y="369" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">-574.5</text>
+  <text x="635" y="475" text-anchor="middle" font-size="11" fill="#A02020">P13</text>
+
+  <!-- P14: val=-124.0, cx=663, cy=273 -->
+  <circle cx="663" cy="273" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="663" y="261" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">-124.0</text>
+  <text x="663" y="475" text-anchor="middle" font-size="11" fill="#A02020">P14</text>
+
+  <!-- P15: val=-4.0, cx=692, cy=244 -->
+  <circle cx="692" cy="244" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="692" y="232" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">-4.0</text>
+  <text x="692" y="475" text-anchor="middle" font-size="11" fill="#A02020">P15</text>
+
+  <!-- P22: val=69.0, cx=720, cy=226 -->
+  <circle cx="720" cy="226" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="720" y="214" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">69.0</text>
+  <text x="720" y="475" text-anchor="middle" font-size="11" fill="#A02020">P22</text>
+
+  <!-- P29: val=-116.0, cx=748, cy=271 -->
+  <circle cx="748" cy="271" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="748" y="259" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">-116.0</text>
+  <text x="748" y="475" text-anchor="middle" font-size="11" fill="#A02020">P29</text>
+
+  <!-- P30: val=-49.0, cx=776, cy=255 -->
+  <circle cx="776" cy="255" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="776" y="243" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">-49.0</text>
+  <text x="776" y="475" text-anchor="middle" font-size="11" fill="#A02020">P30</text>
+
+  <!-- P31: val=-19.5, cx=804, cy=248 -->
+  <circle cx="804" cy="248" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="804" y="236" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">-19.5</text>
+  <text x="804" y="475" text-anchor="middle" font-size="11" fill="#A02020">P31</text>
+
+  <!-- P33: val=-619.5, cx=832, cy=392 -->
+  <circle cx="832" cy="392" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="832" y="380" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">-619.5</text>
+  <text x="832" y="475" text-anchor="middle" font-size="11" fill="#A02020">P33</text>
+
+  <!-- P34: val=184.5, cx=860, cy=198 -->
+  <circle cx="860" cy="198" r="8" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="860" y="186" text-anchor="middle" font-size="10" fill="#A02020" font-weight="bold">184.5</text>
+  <text x="860" y="475" text-anchor="middle" font-size="11" fill="#A02020">P34</text>
+
+  <!-- Avg rewarded diamond: avg=-70.4, y=260, midx=678 -->
+  <polygon points="678,250 688,260 678,270 668,260" fill="#A02020" stroke="#600000" stroke-width="1.5"/>
+  <text x="698" y="264" text-anchor="start" font-size="10" fill="#A02020" font-weight="bold">Avg: -70.4</text>
+
+  <!-- Group labels -->
+  <text x="272" y="498" text-anchor="middle" font-size="13" fill="#2060A0" font-weight="bold">Unrewarded (n=20)</text>
+  <text x="678" y="498" text-anchor="middle" font-size="13" fill="#A02020" font-weight="bold">Rewarded (n=14)</text>
+
+  <!-- Legend -->
+  <circle cx="89" cy="63" r="7" fill="#4A90D9" stroke="#2060A0" stroke-width="1.5"/>
+  <text x="102" y="67" font-size="12" fill="#333">Unrewarded</text>
+  <circle cx="89" cy="83" r="7" fill="#E05C5C" stroke="#A02020" stroke-width="1.5"/>
+  <text x="102" y="87" font-size="12" fill="#333">Rewarded</text>
+  <polygon points="89,100 97,108 89,116 81,108" fill="#1A60A8" stroke="#0A3070" stroke-width="1.2"/>
+  <text x="102" y="112" font-size="12" fill="#333">Group Average</text>
+
+</svg>
