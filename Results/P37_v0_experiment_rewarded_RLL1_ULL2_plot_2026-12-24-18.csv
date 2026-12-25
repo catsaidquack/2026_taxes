@@ -1,0 +1,17 @@
+bits,Rewarded Practice Baseline,Practice Test,Unrewarded Practice Baseline,Final Test
+1,1522.2,539.9,706.0,545.7
+2,2128.9,1055.7,994.8,1213.4
+,,,,
+slope (ms/bit),606.7,515.8,288.8,667.7
+,,,,
+practice slope change,-90.9,,,
+final stage slope change,378.9,,,
+practice effect,-469.8,,,
+,,,,
+accuracy % (2 choices),54.5,81.8,75.0,100.0
+accuracy % (4 choices),54.2,83.3,66.7,78.3
+,,,,
+trials used (2 choices),4,7,7,9
+trials used (4 choices),9,14,13,14
+total points earned,64,,,
+note,OK,,,
